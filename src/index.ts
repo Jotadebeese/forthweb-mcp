@@ -74,7 +74,7 @@ function parseArgs(argv: string[]): ParsedCliArgs {
 }
 
 function printHelp(): void {
-  const text = `forthweb-mcp v${pkg.version} — Local-first ForthWeb MCP server for image optimization & AI background removal
+  const text = `forthweb-mcp v${pkg.version} — Local-first ForthWeb MCP server for image optimization, AI background removal & video compression
 
 Usage:
   forthweb-mcp [options]      Start stdio MCP server (default)
@@ -90,11 +90,13 @@ Options:
 MCP Tools:
   optimize_image         Compress/resize to WebP, AVIF, JPEG, or PNG via sharp
   remove_background      Cut out backgrounds locally via ONNX (IS-Net, ORMBG, MODNet, or custom .onnx)
+  compress_video         Compress, resize, and trim MP4/WebM locally via ffmpeg
 
 MCP Resource & Prompts:
   forthweb://guide       Usage guide & BYOM normalization presets
   optimize-assets        Guided asset optimization prompt
   cutout-image           Guided background removal prompt
+  compress-video         Guided video compression prompt
 `;
   process.stdout.write(text);
 }
@@ -146,7 +148,7 @@ async function runDoctor(
       (m) => `  - ${m.id} (${m.filename}): ${m.cached ? "cached" : "not downloaded"}`,
     ),
     `customModel: ${customModelPath ?? "not set"}`,
-    `ffmpeg: ${ffmpegLine ?? "not found in PATH (only needed for upcoming Phase 4 compress_video)"}`,
+    `ffmpeg: ${ffmpegLine ?? "not found in PATH (needed for compress_video)"}`,
   ].join("\n");
 
   process.stdout.write(`${report}\n`);

@@ -5,6 +5,7 @@ export default defineConfig({
     index: "src/index.ts",
     "model-cache": "src/lib/model-cache.ts",
     "remove-background": "src/tools/remove-background.ts",
+    "compress-video": "src/tools/compress-video.ts",
   },
   target: "node20",
   format: ["esm"],

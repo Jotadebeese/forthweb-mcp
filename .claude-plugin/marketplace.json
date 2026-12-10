@@ -12,7 +12,7 @@
     {
       "name": "forthweb",
       "source": "./plugins/claude",
-      "description": "Local-first image optimization and ONNX AI background removal via ForthWeb MCP (zero file uploads).",
+      "description": "Local-first image optimization, ONNX AI background removal, and local ffmpeg video compression via ForthWeb MCP (zero file uploads).",
       "version": "0.1.0",
       "author": {
         "name": "Juan Diego Bedoya",
@@ -21,7 +21,7 @@
       "homepage": "https://forthweb.dev",
       "repository": "https://github.com/Jotadebeese/forthweb-mcp",
       "license": "MIT",
-      "keywords": ["forthweb", "mcp", "image-optimization", "background-removal", "onnx", "webp", "avif"]
+      "keywords": ["forthweb", "mcp", "image-optimization", "background-removal", "video-compression", "ffmpeg", "onnx"]
     }
   ]
 }

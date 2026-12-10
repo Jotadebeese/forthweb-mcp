@@ -7,6 +7,7 @@
 1. **Zero File Uploads & Zero Telemetry**
    - `optimize_image` processes files locally via `sharp` (libvips).
    - `remove_background` runs inference locally via `onnxruntime-node`.
+   - `compress_video` spawns your local `ffmpeg`/`ffprobe` binaries directly (`execFile`/`spawn` with argument arrays — never a shell string).
    - No analytics, usage beacons, or user files are transmitted anywhere.
    - Secret/credential tools are intentionally excluded so sensitive tokens are never placed in LLM prompt context.
 
@@ -15,7 +16,7 @@
    - Symlinks and relative `..` segments are normalized via `realpath` checks before touching the filesystem.
 
 3. **Non-Destructive Output Defaults**
-   - Media tools write to a new sibling path by default (for example, `hero.png` -> `hero.webp`, or `hero.png` -> `hero-cutout.png`).
+   - Media tools write to a new sibling path by default (for example, `hero.png` -> `hero.webp`, `hero.png` -> `hero-cutout.png`, or `demo.mov` -> `demo-compressed.mp4`).
    - Overwriting any existing file requires an explicit `overwrite: true` flag.
    - Outputs are written to a temporary file and atomically renamed on success.
 

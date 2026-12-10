@@ -1,6 +1,6 @@
 # forthweb-mcp
 
-Local-first [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server and agent skill bundle for **[ForthWeb](https://forthweb.dev)** — run image optimization, AI background removal (including your own custom local `.onnx` models), and *(coming in v0.2)* GPU video compression directly inside your coding agent with **zero file uploads**.
+Local-first [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server and agent skill bundle for **[ForthWeb](https://forthweb.dev)** — run image optimization, AI background removal (including your own custom local `.onnx` models), and local `ffmpeg` video compression directly inside your coding agent with **zero file uploads**.
 
 Created by [Juan Diego Bedoya](https://jotadebeese.com).
 
@@ -8,7 +8,7 @@ Created by [Juan Diego Bedoya](https://jotadebeese.com).
 
 ## Privacy & Safety Model
 
-- **100% Local Processing:** `optimize_image` runs locally on `sharp` (libvips); `remove_background` runs locally via `onnxruntime-node` (first run downloads SHA-256-verified ONNX weights into your OS cache; override with `FORTHWEB_MODEL_DIR` or `--model-dir` for air-gapped use). Zero user files or telemetry leave your machine.
+- **100% Local Processing:** `optimize_image` runs locally on `sharp` (libvips); `remove_background` runs locally via `onnxruntime-node` (first run downloads SHA-256-verified ONNX weights into your OS cache; override with `FORTHWEB_MODEL_DIR` or `--model-dir` for air-gapped use); `compress_video` wraps your local `ffmpeg` binary (`PATH` or `FFMPEG_PATH`). Zero user files or telemetry leave your machine.
 - **No Secrets in LLM Context:** Secret generation is intentionally excluded so API keys and passwords never enter AI chat transcripts.
 - **Non-Destructive Defaults:** Media tools never overwrite your source file or existing outputs unless you explicitly pass `overwrite: true` (`hero.png` -> `hero.webp` or `hero-cutout.png`).
 - **Workspace Sandboxing & Local-Only BYOM:** Pass `--root <dir>` (repeatable) to lock filesystem access to approved directories. Custom `.onnx` models (`modelPath` / `--custom-model`) only load local `.onnx` files and reject remote URLs.
@@ -22,13 +22,11 @@ Created by [Juan Diego Bedoya](https://jotadebeese.com).
 | :--- | :--- | :--- |
 | **`optimize_image`** | `sharp` | Convert and compress images to WebP, AVIF, JPEG, or PNG, resize inside max dimensions, auto-orient EXIF, strip metadata, and report exact byte/percent savings. |
 | **`remove_background`** | `onnxruntime-node` | Remove image backgrounds locally using cached ONNX models (`general` IS-Net 1024px, `studio` ORMBG 1024px, `portrait` MODNet 512px) or Bring Your Own Model (`modelPath` + `normalization`: `"imagenet"` / `"unit"` / `"signed"` / `"isnet"`) with optional `edgeTrim`, `feather`, or hex backdrop. |
+| **`compress_video`** | local `ffmpeg` | Compress, resize, and trim MP4 (H.264 `+faststart` + AAC) or WebM (VP9 + Opus) videos with `quality`, `target-size` (fit under MB), `bitrate`, `maxDimension`, `fps`, `startSec`/`endSec`, and `stripAudio`. |
 
 ### MCP Resource & Prompts (Built-in Discoverability)
-- **Resource `forthweb://guide`:** Markdown reference explaining tools, safe defaults, and BYOM normalization presets so agents can self-orient cleanly.
-- **Prompts `optimize-assets` & `cutout-image`:** Slash-style guided workflow templates exposed to MCP clients.
-
-Planned roadmap (see [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)):
-- **`compress_video`** (`v0.2.0`): Opinionated H.264 `+faststart`, WebM, trim, and target-MB presets wrapping local `ffmpeg`.
+- **Resource `forthweb://guide`:** Markdown reference explaining tools, safe defaults, BYOM presets, and video modes so agents can self-orient cleanly.
+- **Prompts `optimize-assets`, `cutout-image`, & `compress-video`:** Slash-style guided workflow templates exposed to MCP clients.
 
 ---
 

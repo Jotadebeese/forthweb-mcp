@@ -63,13 +63,13 @@ Goal: Bring ForthWeb's browser ONNX cutout engines to coding agents with zero Py
 
 ---
 
-### Phase 4 — `v0.2.0` Video Compressor (`compress_video`) & MCP App Preview
+### Phase 4 — Video Compressor (`compress_video`) & Future Enhancements
 
-1. **Implement `src/tools/compress-video.ts`:**
-   - Locate `ffmpeg` via `FFMPEG_PATH` or `PATH` (clean actionable install message if absent — no forced 80 MB download).
-   - Support presets (`web-balanced`, `fit-under-mb`, `trim-only`), codec (`h264`, `vp9`), `maxSizeMb`, `startSec`/`endSec`, `stripAudio`, H.264 `+faststart`.
-   - Stream `ffmpeg -progress pipe:1` progress updates into MCP `notifications/progress`.
-2. **Optional MCP App UI:** Attach a tiny interactive before/after image comparison & size-savings card for clients supporting MCP Apps (Antigravity, Claude Desktop) while preserving clean plain JSON + text fallback for CLI agents.
+- [x] **Implement `src/tools/compress-video.ts`:**
+  - Locate `ffmpeg` / `ffprobe` via `FFMPEG_PATH` / `FFPROBE_PATH` or `PATH` (clean actionable install message if absent — no forced 80 MB download).
+  - Support presets (`quality` CRF, `target-size` fit-under-MB, `bitrate` Mbps), format (`mp4` H.264 `+faststart` / `webm` VP9), `maxDimension`, `fps`, `startSec`/`endSec` trim, and `stripAudio`.
+  - Stream `ffmpeg -progress pipe:1` progress updates into MCP `notifications/progress`, and write atomically via `.tmp.<ext>` + rename without overwriting existing files.
+- [ ] **Future MCP App UI:** Attach an interactive before/after image comparison & size-savings card for clients supporting MCP Apps (Antigravity, Claude Desktop) while preserving plain JSON + text fallback for CLI agents.
 
 ---
 

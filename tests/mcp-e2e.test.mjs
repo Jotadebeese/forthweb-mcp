@@ -59,6 +59,7 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
     const toolNames = listResult.tools.map((t) => t.name);
     assert.equal(toolNames.includes("optimize_image"), true);
     assert.equal(toolNames.includes("remove_background"), true);
+    assert.equal(toolNames.includes("compress_video"), true);
     assert.equal(toolNames.includes("generate_secret"), false);
 
     // 2. Resource: forthweb://guide
@@ -70,12 +71,14 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
     const guideRes = await client.readResource({ uri: "forthweb://guide" });
     assert.match(guideRes.contents[0].text, /ForthWeb MCP Usage Guide/);
     assert.match(guideRes.contents[0].text, /Bring Your Own Model/);
+    assert.match(guideRes.contents[0].text, /compress_video/);
 
-    // 3. Prompts: optimize-assets & cutout-image
+    // 3. Prompts: optimize-assets, cutout-image, compress-video
     const promptsRes = await client.listPrompts();
     const promptNames = promptsRes.prompts.map((p) => p.name);
     assert.equal(promptNames.includes("optimize-assets"), true);
     assert.equal(promptNames.includes("cutout-image"), true);
+    assert.equal(promptNames.includes("compress-video"), true);
 
     const optPrompt = await client.getPrompt({
       name: "optimize-assets",
@@ -133,6 +136,12 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
       arguments: { inputPath: outsidePng },
     });
     assert.equal(escapedBgRes.isError, true);
+
+    const escapedVidRes = await client.callTool({
+      name: "compress_video",
+      arguments: { inputPath: path.join(outsideDir, "clip.mp4") },
+    });
+    assert.equal(escapedVidRes.isError, true);
 
     // 8. BYOM modelPath guardrails: reject remote URLs & non-.onnx extensions
     const remoteModelRes = await client.callTool({
