@@ -1,7 +1,11 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["src/index.ts"],
+  entry: {
+    index: "src/index.ts",
+    "model-cache": "src/lib/model-cache.ts",
+    "remove-background": "src/tools/remove-background.ts",
+  },
   target: "node20",
   format: ["esm"],
   clean: true,

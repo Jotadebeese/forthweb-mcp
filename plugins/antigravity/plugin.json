@@ -1,7 +1,7 @@
 {
   "name": "forthweb",
   "displayName": "ForthWeb",
-  "description": "Local-first ForthWeb MCP toolkit for image optimization and cryptographic key/UUID v7 generation with zero file uploads.",
+  "description": "Local-first ForthWeb MCP toolkit for image optimization, ONNX AI background removal, and cryptographic key/UUID v7 generation with zero file uploads.",
   "version": "0.1.0",
   "author": {
     "name": "Juan Diego Bedoya",
@@ -14,7 +14,7 @@
   },
   "suggestedPrompts": [
     "Optimize all PNG images in ./public to WebP at max width 1600px",
-    "Generate 5 RFC 9562 UUID v7 IDs and a scoped API key locally",
-    "Compare WebP vs AVIF size savings on a hero screenshot without overwriting the original"
+    "Remove the background from product.jpg locally using ForthWeb and save a crisp PNG cutout",
+    "Generate 5 RFC 9562 UUID v7 IDs and a scoped API key locally"
   ]
 }

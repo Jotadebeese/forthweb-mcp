@@ -100,6 +100,14 @@ async function runDoctor(modelDirOverride?: string): Promise<void> {
     sharpStatus = `error (${error instanceof Error ? error.message : String(error)})`;
   }
 
+  let ortStatus = "unavailable";
+  try {
+    await import("onnxruntime-node");
+    ortStatus = "ready (CPU execution provider)";
+  } catch (error) {
+    ortStatus = `error (${error instanceof Error ? error.message : String(error)})`;
+  }
+
   const cache = await inspectModelCache(modelDirOverride);
   const ffmpegLine = await detectFfmpeg();
 
@@ -107,6 +115,7 @@ async function runDoctor(modelDirOverride?: string): Promise<void> {
     `forthweb-mcp v${pkg.version}`,
     `node: ${process.version} (${process.platform}/${process.arch})`,
     `sharp: ${sharpStatus}`,
+    `onnxruntime-node: ${ortStatus}`,
     `modelCacheDir: ${cache.cacheDir} (${cache.exists ? "exists" : "not initialized yet"})`,
     ...cache.cachedModels.map(
       (m) => `  - ${m.id} (${m.filename}): ${m.cached ? "cached" : "not downloaded"}`,
@@ -138,6 +147,7 @@ async function main(): Promise<void> {
   const server = createForthwebServer({
     version: pkg.version,
     allowedRoots: parsed.roots,
+    modelDir: parsed.modelDir,
   });
 
   const transport = new StdioServerTransport();

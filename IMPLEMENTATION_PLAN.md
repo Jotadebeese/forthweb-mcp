@@ -30,25 +30,20 @@
 
 ---
 
-### Phase 2 — Local AI Background Remover (`remove_background`)
+### Phase 2 — Local AI Background Remover (`remove_background`) (Done in v0.1)
 
 Goal: Bring ForthWeb's browser ONNX cutout engines to coding agents with zero Python/`rembg` setup.
 
-1. **Add dependency:** `onnxruntime-node` (kept `external` in `tsup.config.ts`). Note: keep `sharp` as the image tensor decoder/encoder so zero Canvas/Browser DOM globals are needed.
-2. **Complete `src/lib/model-cache.ts` download pipeline:**
-   - Pin exact HuggingFace ONNX file URLs + **SHA-256 checksums** for ForthWeb's 3 engines:
-     - `general` (`isnet`, default): `xrds/isnet-general-onnx-int8`
-     - `studio` (`ormbg`): `onnx-community/ormbg-ONNX`
-     - `portrait` (`modnet`): `Xenova/modnet`
-   - Support `FORTHWEB_MODEL_DIR` / `--model-dir` for air-gapped environments.
-   - Stream download to `<model>.onnx.tmp`, verify SHA-256, then atomic rename.
-   - Emit MCP `notifications/progress` during first-time weight download if the client passes `_meta.progressToken`.
-3. **Implement `src/tools/remove-bg.ts`:**
-   - Pre-process input via `sharp` into normalized `Float32Array` CHW tensor (`1024x1024` for IS-Net/ORMBG, `512x512` for MODNet).
-   - Run inference with `onnxruntime-node` (CPU EP cleanly by default; optional DirectML/CoreML acceleration later).
-   - Post-process alpha matte: optional morphological erode/feather edge refinement and PNG/WebP output (`<stem>-cutout.png` by default).
-   - Return structured metrics: `{ outputPath, engine, cachedModelUsed, width, height, durationMs }`.
-4. **Tests:** Add mocked/fixture unit tests for tensor normalization & SHA-256 mismatch rejection, plus an optional live-cache E2E smoke test.
+- [x] **Add dependency:** `onnxruntime-node` (kept `external` in `tsup.config.ts`), using `sharp` for RGB/alpha tensor decoding/encoding.
+- [x] **Complete `src/lib/model-cache.ts` download pipeline:**
+  - Pin exact HuggingFace ONNX file URLs + **SHA-256 checksums** for ForthWeb's 3 engines (`general`: `xrds/isnet-general-onnx-int8`, `studio`: `onnx-community/ormbg-ONNX`, `portrait`: `Xenova/modnet`).
+  - Support `FORTHWEB_MODEL_DIR` / `--model-dir` for air-gapped environments.
+  - Stream download to `<model>.onnx.<rand>.tmp`, verify SHA-256, then atomic rename, forwarding MCP `notifications/progress` when `_meta.progressToken` is present.
+- [x] **Implement `src/tools/remove-background.ts`:**
+  - Pre-process input via `sharp` into normalized `Float32Array` NCHW tensor (`1024x1024` for IS-Net/ORMBG, shortest-edge `512` divisible by `32` for MODNet).
+  - Run inference with cached `onnxruntime-node` CPU session.
+  - Post-process alpha matte: cubic upscale, morphological `edgeTrim`, 2-pass separable `feather`, and transparent or `#RRGGBB` compositing (`<stem>-cutout.png` by default).
+- [x] **Tests:** Unit tests for tensor math, morphological trim, feathering, compositing, and local HTTP model download + SHA-256 rejection, plus MCP stdio E2E coverage.
 
 ---
 

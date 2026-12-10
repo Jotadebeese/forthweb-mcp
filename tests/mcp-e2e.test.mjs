@@ -58,6 +58,7 @@ test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces n
     const toolNames = listResult.tools.map((t) => t.name);
     assert.equal(toolNames.includes("generate_secret"), true);
     assert.equal(toolNames.includes("optimize_image"), true);
+    assert.equal(toolNames.includes("remove_background"), true);
 
     // 1. generate_secret: UUID v7, API key, password
     const uuidRes = await client.callTool({
@@ -120,7 +121,7 @@ test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces n
     });
     assert.notEqual(overwriteRes.isError, true);
 
-    // 5. Path outside --root must be rejected
+    // 5. Path outside --root must be rejected for both optimize_image and remove_background
     const outsidePng = path.join(outsideDir, "secret.png");
     await createSyntheticPng(outsidePng);
     const escapedRes = await client.callTool({
@@ -128,6 +129,12 @@ test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces n
       arguments: { inputPath: outsidePng, format: "webp" },
     });
     assert.equal(escapedRes.isError, true);
+
+    const escapedBgRes = await client.callTool({
+      name: "remove_background",
+      arguments: { inputPath: outsidePng },
+    });
+    assert.equal(escapedBgRes.isError, true);
   } finally {
     await transport.close().catch(() => undefined);
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => undefined);
