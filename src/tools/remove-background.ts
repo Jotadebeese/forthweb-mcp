@@ -7,10 +7,43 @@ import { z } from "zod";
 import {
   BG_ENGINES,
   ensureModelFile,
+  getModelCacheDir,
   type BgEngineId,
   type ModelEngineSpec,
 } from "../lib/model-cache.js";
 import { resolveSafeInputPath, resolveSafeOutputPath } from "../lib/paths.js";
+
+export type NormalizationPreset = "isnet" | "unit" | "signed" | "imagenet";
+
+export const NORMALIZATION_PRESETS: Record<
+  NormalizationPreset,
+  {
+    rescale: boolean;
+    mean: [number, number, number];
+    std: [number, number, number];
+  }
+> = {
+  isnet: {
+    rescale: false,
+    mean: [128, 128, 128],
+    std: [256, 256, 256],
+  },
+  unit: {
+    rescale: true,
+    mean: [0, 0, 0],
+    std: [1, 1, 1],
+  },
+  signed: {
+    rescale: true,
+    mean: [0.5, 0.5, 0.5],
+    std: [0.5, 0.5, 0.5],
+  },
+  imagenet: {
+    rescale: true,
+    mean: [0.485, 0.456, 0.406],
+    std: [0.229, 0.224, 0.225],
+  },
+};
 
 export const RemoveBackgroundInputSchema = z.object({
   inputPath: z
@@ -28,6 +61,27 @@ export const RemoveBackgroundInputSchema = z.object({
     .default("general")
     .describe(
       "Model preset: 'general' (IS-Net 1024px MIT, default), 'studio' (ORMBG 1024px soft edges), 'portrait' (MODNet 512px people/headshots).",
+    ),
+  modelPath: z
+    .string()
+    .optional()
+    .describe(
+      "Optional local path to a custom .onnx background-removal model (Bring Your Own Model). Must be a local .onnx file; skips HuggingFace download.",
+    ),
+  inputSize: z
+    .number()
+    .int()
+    .min(128)
+    .max(2048)
+    .optional()
+    .describe(
+      "Optional square input resolution override (e.g. 1024 or 512) when using a custom modelPath.",
+    ),
+  normalization: z
+    .enum(["isnet", "unit", "signed", "imagenet"])
+    .optional()
+    .describe(
+      "Optional tensor normalization preset for custom models ('imagenet' for BiRefNet/RMBG-2.0/U2-Net, 'unit' for 0..1, 'signed' for -1..1, 'isnet' for IS-Net).",
     ),
   format: z
     .enum(["png", "webp"])
@@ -86,6 +140,7 @@ export interface RemoveBackgroundResult {
 
 export interface RemoveBackgroundRunOptions {
   modelDirOverride?: string;
+  customModelPath?: string;
   onProgress?: (progress: {
     progress: number;
     total: number;
@@ -96,11 +151,10 @@ export interface RemoveBackgroundRunOptions {
 const sessionCache = new Map<string, Promise<OrtTypes.InferenceSession>>();
 
 async function getOrtSession(
-  engineId: BgEngineId,
+  cacheKey: string,
   modelPath: string,
 ): Promise<OrtTypes.InferenceSession> {
-  const key = `${engineId}:${modelPath}`;
-  let pending = sessionCache.get(key);
+  let pending = sessionCache.get(cacheKey);
   if (!pending) {
     pending = (async () => {
       const ort = await import("onnxruntime-node");
@@ -109,12 +163,67 @@ async function getOrtSession(
         logSeverityLevel: 3,
       });
     })();
-    sessionCache.set(key, pending);
+    sessionCache.set(cacheKey, pending);
     pending.catch(() => {
-      sessionCache.delete(key);
+      sessionCache.delete(cacheKey);
     });
   }
   return pending;
+}
+
+export function resolveEffectiveModelSpec(
+  engineId: BgEngineId,
+  overrides?: {
+    inputSize?: number;
+    normalization?: NormalizationPreset;
+  },
+): ModelEngineSpec {
+  const base = BG_ENGINES[engineId];
+  const norm = overrides?.normalization
+    ? NORMALIZATION_PRESETS[overrides.normalization]
+    : null;
+
+  if (overrides?.inputSize !== undefined) {
+    return {
+      ...base,
+      preprocess: {
+        mode: "fixed",
+        width: overrides.inputSize,
+        height: overrides.inputSize,
+        rescale: norm ? norm.rescale : base.preprocess.rescale,
+        mean: norm ? norm.mean : base.preprocess.mean,
+        std: norm ? norm.std : base.preprocess.std,
+      },
+    };
+  }
+
+  if (norm) {
+    return {
+      ...base,
+      preprocess: {
+        ...base.preprocess,
+        rescale: norm.rescale,
+        mean: norm.mean,
+        std: norm.std,
+      },
+    };
+  }
+
+  return base;
+}
+
+function assertLocalOnnxModelInput(rawPath: string): void {
+  const trimmed = rawPath.trim();
+  if (/^https?:\/\//i.test(trimmed) || /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+    throw new Error(
+      `Remote URLs are not allowed for modelPath ("${rawPath}"). Provide a local .onnx file path instead.`,
+    );
+  }
+  if (!trimmed.toLowerCase().endsWith(".onnx")) {
+    throw new Error(
+      `Invalid modelPath "${rawPath}": custom models must be local .onnx files.`,
+    );
+  }
 }
 
 export function computeModelInputDimensions(
@@ -402,6 +511,12 @@ export async function runRemoveBackground(
     parseHexColor(input.background);
   }
 
+  const rawCustomModel =
+    input.modelPath?.trim() || options.customModelPath?.trim() || undefined;
+  if (rawCustomModel) {
+    assertLocalOnnxModelInput(rawCustomModel);
+  }
+
   const inputRealPath = await resolveSafeInputPath(input.inputPath, allowedRoots);
   const safeOutputPath = await resolveSafeOutputPath({
     inputRealPath,
@@ -415,6 +530,44 @@ export async function runRemoveBackground(
   const inputStat = await fs.stat(inputRealPath);
   const beforeBytes = inputStat.size;
 
+  const spec = resolveEffectiveModelSpec(input.engine, {
+    inputSize: input.inputSize,
+    normalization: input.normalization,
+  });
+
+  let resolvedModelPath: string;
+  let resolvedModelId: string;
+  let fromCache: boolean;
+  let sessionCacheKey: string;
+
+  if (rawCustomModel) {
+    const modelAllowedRoots =
+      allowedRoots.length > 0
+        ? [...allowedRoots, getModelCacheDir(options.modelDirOverride)]
+        : [];
+    resolvedModelPath = await resolveSafeInputPath(rawCustomModel, modelAllowedRoots);
+    resolvedModelId = path.basename(resolvedModelPath);
+    fromCache = true;
+    sessionCacheKey = `custom:${resolvedModelPath}`;
+  } else {
+    const modelFile = await ensureModelFile(input.engine, {
+      cacheDirOverride: options.modelDirOverride,
+      onProgress: options.onProgress
+        ? ({ loaded, total }) => {
+            options.onProgress?.({
+              progress: loaded,
+              total,
+              message: `Downloading ${spec.label} (${spec.filename})...`,
+            });
+          }
+        : undefined,
+    });
+    resolvedModelPath = modelFile.modelPath;
+    resolvedModelId = spec.modelId;
+    fromCache = modelFile.fromCache;
+    sessionCacheKey = `${input.engine}:${resolvedModelPath}`;
+  }
+
   const { data: origRgb, info: origInfo } = await sharp(inputRealPath)
     .rotate()
     .removeAlpha()
@@ -424,20 +577,6 @@ export async function runRemoveBackground(
 
   const origWidth = origInfo.width;
   const origHeight = origInfo.height;
-  const spec = BG_ENGINES[input.engine];
-
-  const modelFile = await ensureModelFile(input.engine, {
-    cacheDirOverride: options.modelDirOverride,
-    onProgress: options.onProgress
-      ? ({ loaded, total }) => {
-          options.onProgress?.({
-            progress: loaded,
-            total,
-            message: `Downloading ${spec.label} (${spec.filename})...`,
-          });
-        }
-      : undefined,
-  });
 
   const modelDims = computeModelInputDimensions(origWidth, origHeight, spec);
   const resizedRgb = await sharp(origRgb, {
@@ -455,7 +594,7 @@ export async function runRemoveBackground(
   );
 
   const ort = await import("onnxruntime-node");
-  const session = await getOrtSession(input.engine, modelFile.modelPath);
+  const session = await getOrtSession(sessionCacheKey, resolvedModelPath);
   const inputName = session.inputNames[0];
   const outputName = session.outputNames[0];
 
@@ -468,7 +607,9 @@ export async function runRemoveBackground(
   const outputs = await session.run({ [inputName]: tensor });
   const maskTensor = outputs[outputName];
   if (!maskTensor) {
-    throw new Error(`ONNX model "${spec.modelId}" produced no output tensor "${outputName}".`);
+    throw new Error(
+      `ONNX model "${resolvedModelId}" produced no output tensor "${outputName}".`,
+    );
   }
 
   const maskDims = resolveMaskOutputDims(
@@ -530,8 +671,8 @@ export async function runRemoveBackground(
       inputPath: inputRealPath,
       outputPath: safeOutputPath,
       engine: input.engine,
-      modelId: spec.modelId,
-      fromCache: modelFile.fromCache,
+      modelId: resolvedModelId,
+      fromCache,
       format: input.format,
       width: outInfo.width,
       height: outInfo.height,

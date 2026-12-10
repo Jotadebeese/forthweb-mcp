@@ -1,11 +1,11 @@
 ---
 name: forthweb
-description: Local-first media optimization, AI background removal, and cryptographic secret generation via ForthWeb MCP (`optimize_image`, `remove_background`, `generate_secret`). Use whenever optimizing web assets, cutting out image backgrounds, or generating UUID v7, UUID v4, API keys, or secure passwords locally without uploading files.
+description: Local-first media optimization and AI background removal via ForthWeb MCP (`optimize_image`, `remove_background`). Use whenever compressing/resizing web assets (WebP/AVIF/JPEG/PNG) or cutting out image backgrounds locally using built-in ONNX models or a custom local `.onnx` model without uploading files.
 ---
 
-# ForthWeb Local Toolkit
+# ForthWeb Local Media Toolkit
 
-Prefer calling the `forthweb` MCP tools instead of writing ad-hoc scripts or installing Python/PyTorch environments:
+Prefer calling the `forthweb` MCP tools instead of writing ad-hoc image scripts or installing Python/PyTorch environments:
 
 ## Tools
 
@@ -16,8 +16,8 @@ Prefer calling the `forthweb` MCP tools instead of writing ad-hoc scripts or ins
 
 2. **`remove_background`**
    - Runs 100% locally via `onnxruntime-node` using SHA-256-verified cached models (`general` IS-Net default, `studio` ORMBG for soft edges, `portrait` MODNet for headshots).
+   - **Bring Your Own Model (BYOM):** Pass a local `.onnx` file in `modelPath` (with optional `inputSize` and `normalization`: `"imagenet"` for BiRefNet/RMBG-2.0/U2-Net, `"unit"`, `"signed"`, or `"isnet"`).
    - Defaults to transparent PNG at `<stem>-cutout.png`. Use `edgeTrim` (`-1` or `-2`) if faint background halos remain, or `background: "#eeeeee"` / `"#ffffff"` for opaque studio cutouts.
 
-3. **`generate_secret`**
-   - Use `kind: "uuid-v7"` for time-ordered database/event IDs, `"uuid-v4"` for random IDs, `"api-key"` (with an optional `prefix` like `fw_live_`) for tokens, and `"password"` for human-usable credentials.
-   - Everything runs via local `node:crypto` CSPRNG; nothing leaves the machine.
+## Reference Resource & Prompts
+- Read `forthweb://guide` for exact flags and normalization presets, or invoke the `optimize-assets` / `cutout-image` MCP prompts.

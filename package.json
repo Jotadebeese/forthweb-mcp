@@ -2,7 +2,7 @@
   "name": "forthweb-mcp",
   "version": "0.1.0",
   "mcpName": "io.github.jotadebeese/forthweb-mcp",
-  "description": "Local-first MCP server and agent toolkit for ForthWeb: image optimization, AI background removal, video compression, and cryptographic secrets with zero uploads.",
+  "description": "Local-first MCP server and agent toolkit for ForthWeb: image optimization, AI background removal (with custom ONNX BYOM), and upcoming video compression with zero uploads.",
   "type": "module",
   "license": "MIT",
   "author": "Juan Diego Bedoya <https://jotadebeese.com>",
@@ -21,7 +21,7 @@
     "avif",
     "background-removal",
     "onnx",
-    "uuid-v7",
+    "birefnet",
     "local-first"
   ],
   "bin": {

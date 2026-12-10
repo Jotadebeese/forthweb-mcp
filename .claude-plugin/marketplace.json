@@ -5,14 +5,14 @@
     "url": "https://jotadebeese.com"
   },
   "metadata": {
-    "description": "Official ForthWeb local-first developer utilities marketplace for Claude Code.",
+    "description": "Official ForthWeb local-first media optimization marketplace for Claude Code.",
     "version": "0.1.0"
   },
   "plugins": [
     {
       "name": "forthweb",
       "source": "./plugins/claude",
-      "description": "Local-first image optimization and cryptographic secret generation via ForthWeb MCP (zero file uploads).",
+      "description": "Local-first image optimization and ONNX AI background removal via ForthWeb MCP (zero file uploads).",
       "version": "0.1.0",
       "author": {
         "name": "Juan Diego Bedoya",
@@ -21,7 +21,7 @@
       "homepage": "https://forthweb.dev",
       "repository": "https://github.com/Jotadebeese/forthweb-mcp",
       "license": "MIT",
-      "keywords": ["forthweb", "mcp", "image-optimization", "webp", "avif", "uuid-v7"]
+      "keywords": ["forthweb", "mcp", "image-optimization", "background-removal", "onnx", "webp", "avif"]
     }
   ]
 }

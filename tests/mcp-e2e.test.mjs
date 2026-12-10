@@ -36,7 +36,7 @@ async function createSyntheticPng(filePath) {
     .toFile(filePath);
 }
 
-test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces non-overwrite and root sandbox", async () => {
+test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYOM security", async () => {
   const tmpDir = await createTempWorkspace();
   const outsideDir = await createTempWorkspace();
 
@@ -54,41 +54,36 @@ test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces n
   try {
     await client.connect(transport);
 
+    // 1. Tools: only focused media tools (no generate_secret)
     const listResult = await client.listTools();
     const toolNames = listResult.tools.map((t) => t.name);
-    assert.equal(toolNames.includes("generate_secret"), true);
     assert.equal(toolNames.includes("optimize_image"), true);
     assert.equal(toolNames.includes("remove_background"), true);
+    assert.equal(toolNames.includes("generate_secret"), false);
 
-    // 1. generate_secret: UUID v7, API key, password
-    const uuidRes = await client.callTool({
-      name: "generate_secret",
-      arguments: { kind: "uuid-v7", count: 3 },
+    // 2. Resource: forthweb://guide
+    const resourcesRes = await client.listResources();
+    assert.equal(
+      resourcesRes.resources.some((r) => r.uri === "forthweb://guide"),
+      true,
+    );
+    const guideRes = await client.readResource({ uri: "forthweb://guide" });
+    assert.match(guideRes.contents[0].text, /ForthWeb MCP Usage Guide/);
+    assert.match(guideRes.contents[0].text, /Bring Your Own Model/);
+
+    // 3. Prompts: optimize-assets & cutout-image
+    const promptsRes = await client.listPrompts();
+    const promptNames = promptsRes.prompts.map((p) => p.name);
+    assert.equal(promptNames.includes("optimize-assets"), true);
+    assert.equal(promptNames.includes("cutout-image"), true);
+
+    const optPrompt = await client.getPrompt({
+      name: "optimize-assets",
+      arguments: { targetPath: "./public", format: "avif", maxWidth: "1200" },
     });
-    assert.notEqual(uuidRes.isError, true);
-    assert.equal(uuidRes.structuredContent.count, 3);
-    for (const id of uuidRes.structuredContent.values) {
-      assert.match(
-        id,
-        /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
-      );
-    }
+    assert.match(optPrompt.messages[0].content.text, /optimize_image/);
 
-    const keyRes = await client.callTool({
-      name: "generate_secret",
-      arguments: { kind: "api-key", prefix: "fw_test_", encoding: "hex", byteLength: 16 },
-    });
-    assert.notEqual(keyRes.isError, true);
-    assert.match(keyRes.structuredContent.values[0], /^fw_test_[0-9a-f]{32}$/);
-
-    const pwRes = await client.callTool({
-      name: "generate_secret",
-      arguments: { kind: "password", length: 20 },
-    });
-    assert.notEqual(pwRes.isError, true);
-    assert.equal(pwRes.structuredContent.values[0].length, 20);
-
-    // 2. optimize_image: PNG -> WebP smaller file, non-destructive default
+    // 4. optimize_image: PNG -> WebP smaller file, non-destructive default
     const sourcePng = path.join(tmpDir, "hero.png");
     await createSyntheticPng(sourcePng);
 
@@ -103,25 +98,28 @@ test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces n
       optRes.structuredContent.outputPath.toLowerCase(),
       expectedWebp.toLowerCase(),
     );
-    assert.equal(optRes.structuredContent.afterBytes < optRes.structuredContent.beforeBytes, true);
+    assert.equal(
+      optRes.structuredContent.afterBytes < optRes.structuredContent.beforeBytes,
+      true,
+    );
     const outStat = await fs.stat(expectedWebp);
     assert.equal(outStat.size, optRes.structuredContent.afterBytes);
 
-    // 3. Re-running without overwrite=true must refuse overwriting existing hero.webp
+    // 5. Re-running without overwrite=true must refuse overwriting existing hero.webp
     const clashRes = await client.callTool({
       name: "optimize_image",
       arguments: { inputPath: sourcePng, format: "webp" },
     });
     assert.equal(clashRes.isError, true);
 
-    // 4. Re-running with overwrite=true succeeds
+    // 6. Re-running with overwrite=true succeeds
     const overwriteRes = await client.callTool({
       name: "optimize_image",
       arguments: { inputPath: sourcePng, format: "webp", overwrite: true },
     });
     assert.notEqual(overwriteRes.isError, true);
 
-    // 5. Path outside --root must be rejected for both optimize_image and remove_background
+    // 7. Path outside --root must be rejected for both optimize_image and remove_background
     const outsidePng = path.join(outsideDir, "secret.png");
     await createSyntheticPng(outsidePng);
     const escapedRes = await client.callTool({
@@ -135,6 +133,25 @@ test("mcp stdio E2E: lists tools, generates secrets, optimizes image, enforces n
       arguments: { inputPath: outsidePng },
     });
     assert.equal(escapedBgRes.isError, true);
+
+    // 8. BYOM modelPath guardrails: reject remote URLs & non-.onnx extensions
+    const remoteModelRes = await client.callTool({
+      name: "remove_background",
+      arguments: {
+        inputPath: sourcePng,
+        modelPath: "https://example.com/malicious.onnx",
+      },
+    });
+    assert.equal(remoteModelRes.isError, true);
+
+    const badExtRes = await client.callTool({
+      name: "remove_background",
+      arguments: {
+        inputPath: sourcePng,
+        modelPath: path.join(tmpDir, "weights.bin"),
+      },
+    });
+    assert.equal(badExtRes.isError, true);
   } finally {
     await transport.close().catch(() => undefined);
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => undefined);

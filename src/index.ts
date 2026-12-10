@@ -15,11 +15,13 @@ interface ParsedCliArgs {
   command: "serve" | "doctor" | "help" | "version";
   roots: string[];
   modelDir?: string;
+  customModelPath?: string;
 }
 
 function parseArgs(argv: string[]): ParsedCliArgs {
   const roots: string[] = [];
   let modelDir: string | undefined;
+  let customModelPath = process.env.FORTHWEB_CUSTOM_MODEL?.trim() || undefined;
   let command: ParsedCliArgs["command"] = "serve";
 
   for (let i = 0; i < argv.length; i++) {
@@ -56,23 +58,43 @@ function parseArgs(argv: string[]): ParsedCliArgs {
       if (value) modelDir = path.resolve(value);
       continue;
     }
+    if (arg === "--custom-model" && argv[i + 1]) {
+      customModelPath = path.resolve(argv[i + 1]);
+      i++;
+      continue;
+    }
+    if (arg.startsWith("--custom-model=")) {
+      const value = arg.slice("--custom-model=".length);
+      if (value) customModelPath = path.resolve(value);
+      continue;
+    }
   }
 
-  return { command, roots, modelDir };
+  return { command, roots, modelDir, customModelPath };
 }
 
 function printHelp(): void {
-  const text = `forthweb-mcp v${pkg.version} — Local-first ForthWeb MCP server
+  const text = `forthweb-mcp v${pkg.version} — Local-first ForthWeb MCP server for image optimization & AI background removal
 
 Usage:
   forthweb-mcp [options]      Start stdio MCP server (default)
-  forthweb-mcp doctor         Inspect local engines, sharp, model cache, and ffmpeg
+  forthweb-mcp doctor         Inspect local engines, sharp, onnxruntime-node, model cache, and ffmpeg
 
 Options:
-  --root <dir>       Restrict file access to directory (repeatable)
-  --model-dir <dir>  Override local ONNX model cache directory
-  -v, --version      Print package version
-  -h, --help         Show this help
+  --root <dir>           Restrict file access to directory (repeatable)
+  --model-dir <dir>      Override local ONNX model cache directory (env: FORTHWEB_MODEL_DIR)
+  --custom-model <path>  Pin a local .onnx file for remove_background BYOM (env: FORTHWEB_CUSTOM_MODEL)
+  -v, --version          Print package version
+  -h, --help             Show this help
+
+MCP Tools:
+  optimize_image         Compress/resize to WebP, AVIF, JPEG, or PNG via sharp
+  remove_background      Cut out backgrounds locally via ONNX (IS-Net, ORMBG, MODNet, or custom .onnx)
+
+MCP Resource & Prompts:
+  forthweb://guide       Usage guide & BYOM normalization presets
+  optimize-assets        Guided asset optimization prompt
+  cutout-image           Guided background removal prompt
 `;
   process.stdout.write(text);
 }
@@ -90,7 +112,10 @@ async function detectFfmpeg(): Promise<string | null> {
   }
 }
 
-async function runDoctor(modelDirOverride?: string): Promise<void> {
+async function runDoctor(
+  modelDirOverride?: string,
+  customModelPath?: string,
+): Promise<void> {
   let sharpStatus = "unavailable";
   try {
     const sharpMod = await import("sharp");
@@ -120,6 +145,7 @@ async function runDoctor(modelDirOverride?: string): Promise<void> {
     ...cache.cachedModels.map(
       (m) => `  - ${m.id} (${m.filename}): ${m.cached ? "cached" : "not downloaded"}`,
     ),
+    `customModel: ${customModelPath ?? "not set"}`,
     `ffmpeg: ${ffmpegLine ?? "not found in PATH (only needed for upcoming Phase 4 compress_video)"}`,
   ].join("\n");
 
@@ -140,7 +166,7 @@ async function main(): Promise<void> {
   }
 
   if (parsed.command === "doctor") {
-    await runDoctor(parsed.modelDir);
+    await runDoctor(parsed.modelDir, parsed.customModelPath);
     return;
   }
 
@@ -148,6 +174,7 @@ async function main(): Promise<void> {
     version: pkg.version,
     allowedRoots: parsed.roots,
     modelDir: parsed.modelDir,
+    customModelPath: parsed.customModelPath,
   });
 
   const transport = new StdioServerTransport();

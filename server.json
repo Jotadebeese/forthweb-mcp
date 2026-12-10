@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.jotadebeese/forthweb-mcp",
-  "title": "ForthWeb Local Media & Crypto MCP",
-  "description": "Local-first MCP server for image optimization (WebP/AVIF/JPEG/PNG via sharp), AI background removal (ONNX via onnxruntime-node), and cryptographic key/UUID v7 generation, with zero server uploads.",
+  "title": "ForthWeb Local Media MCP",
+  "description": "Local-first MCP server for image optimization (WebP/AVIF/JPEG/PNG via sharp) and AI background removal (ONNX via onnxruntime-node with Bring-Your-Own-Model support), with zero server uploads.",
   "version": "0.1.0",
   "repository": {
     "url": "https://github.com/Jotadebeese/forthweb-mcp",

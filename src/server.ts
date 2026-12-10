@@ -2,10 +2,6 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { logger } from "./lib/logger.js";
 import {
-  GenerateSecretInputSchema,
-  runGenerateSecret,
-} from "./tools/generate-secret.js";
-import {
   OptimizeImageInputSchema,
   runOptimizeImage,
 } from "./tools/optimize-image.js";
@@ -13,13 +9,6 @@ import {
   RemoveBackgroundInputSchema,
   runRemoveBackground,
 } from "./tools/remove-background.js";
-
-const GenerateSecretOutputSchema = z.object({
-  kind: z.enum(["uuid-v7", "uuid-v4", "api-key", "password"]),
-  count: z.number(),
-  values: z.array(z.string()),
-  entropyBits: z.number(),
-});
 
 const OptimizeImageOutputSchema = z.object({
   inputPath: z.string(),
@@ -52,7 +41,37 @@ export interface CreateServerOptions {
   version: string;
   allowedRoots: string[];
   modelDir?: string;
+  customModelPath?: string;
 }
+
+const USAGE_GUIDE_MARKDOWN = `# ForthWeb MCP Usage Guide
+
+100% local media optimization powered by \`sharp\` and \`onnxruntime-node\`. Zero files leave your machine.
+
+## Tools
+
+### 1. \`optimize_image\`
+Compress and resize local images (WebP, AVIF, JPEG, PNG).
+- **Non-destructive default:** writes a sibling file (e.g. \`hero.png\` -> \`hero.webp\`). Pass \`overwrite: true\` only when intentionally replacing in place.
+- **Useful options:** \`format\` (\`"webp"\` | \`"avif"\` | \`"jpeg"\` | \`"png"\`), \`quality\` (1-100, default 82), \`maxWidth\`, \`maxHeight\`, \`stripMetadata\` (default true after auto-EXIF orientation).
+
+### 2. \`remove_background\`
+Remove backgrounds locally via ONNX segmentation (\`<stem>-cutout.png\` by default).
+- **Built-in engines:**
+  - \`"general"\` (default): \`IS-Net\` quantized 1024px (MIT, ~42 MB cached on first run, SHA-256 verified)
+  - \`"studio"\`: \`ORMBG\` quantized 1024px (Apache-2.0, soft edges)
+  - \`"portrait"\`: \`MODNet\` 512px (Apache-2.0, fast portraits)
+- **Bring Your Own Model (BYOM):** Pass a local \`.onnx\` path in \`modelPath\` (or launch with \`--custom-model\` / \`FORTHWEB_CUSTOM_MODEL\`) plus optional \`inputSize\` (128-2048) and \`normalization\`:
+  - \`"imagenet"\`: BiRefNet / RMBG-2.0 / U2-Net
+  - \`"unit"\`: 0..1 range
+  - \`"signed"\`: -1..1 range
+  - \`"isnet"\`: IS-Net [-0.5..0.5]
+- **Edge & backdrop polish:** \`edgeTrim\` (-6..+6 px erode/dilate), \`feather\` (0..10 px blur), \`background\` (\`"transparent"\` or hex like \`"#ffffff"\`).
+
+## Safety Guarantees
+- Start the server with \`--root <dir>\` (repeatable) to confine reads/writes to approved project directories.
+- Custom \`.onnx\` models are local-only; remote URLs are rejected.
+`;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -65,49 +84,6 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
     name: "forthweb-mcp",
     version: options.version,
   });
-
-  server.registerTool(
-    "generate_secret",
-    {
-      title: "Generate Secret / UUID v7",
-      description:
-        "Generate RFC 9562 UUID v7 (sortable), UUID v4, prefixed API keys, or CSPRNG passwords locally via Node crypto.",
-      inputSchema: GenerateSecretInputSchema,
-      outputSchema: GenerateSecretOutputSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: false,
-        openWorldHint: false,
-      },
-    },
-    async (args) => {
-      try {
-        const result = runGenerateSecret(args);
-        return {
-          content: [
-            {
-              type: "text",
-              text: result.values.join("\n"),
-            },
-          ],
-          structuredContent: {
-            kind: result.kind,
-            count: result.count,
-            values: result.values,
-            entropyBits: result.entropyBits,
-          },
-        };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.error("generate_secret failed", { message });
-        return {
-          isError: true,
-          content: [{ type: "text", text: `generate_secret error: ${message}` }],
-        };
-      }
-    },
-  );
 
   server.registerTool(
     "optimize_image",
@@ -153,7 +129,7 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
     {
       title: "Remove Image Background (Local AI)",
       description:
-        "Remove image backgrounds 100% locally using cached ONNX models (IS-Net, ORMBG, MODNet) via onnxruntime-node. Writes '<stem>-cutout.png' by default with optional edge trim, feathering, or solid hex backdrop.",
+        "Remove image backgrounds 100% locally via cached ONNX models (IS-Net, ORMBG, MODNet) or a custom local .onnx modelPath (BYOM with normalization presets). Writes '<stem>-cutout.png' by default.",
       inputSchema: RemoveBackgroundInputSchema,
       outputSchema: RemoveBackgroundOutputSchema,
       annotations: {
@@ -168,6 +144,7 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
         const progressToken = extra._meta?.progressToken;
         const result = await runRemoveBackground(args, options.allowedRoots, {
           modelDirOverride: options.modelDir,
+          customModelPath: options.customModelPath,
           onProgress:
             progressToken !== undefined
               ? ({ progress, total, message }) => {
@@ -188,7 +165,7 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
 
         const summary = [
           `Removed background to ${result.outputPath}`,
-          `Engine: ${result.engine} (${result.modelId}, ${result.fromCache ? "cached" : "downloaded & SHA-256 verified"})`,
+          `Engine: ${result.engine} (${result.modelId}, ${result.fromCache ? "local/cached" : "downloaded & SHA-256 verified"})`,
           `Output: ${result.format.toUpperCase()} (${result.width}x${result.height}), ${formatBytes(result.afterBytes)} in ${result.durationMs}ms`,
         ].join("\n");
 
@@ -204,6 +181,100 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
           content: [{ type: "text", text: `remove_background error: ${message}` }],
         };
       }
+    },
+  );
+
+  server.registerResource(
+    "guide",
+    "forthweb://guide",
+    {
+      title: "ForthWeb MCP Usage Guide",
+      description:
+        "Compact reference of local media tools, safe defaults, BYOM ONNX normalization presets, and workspace root rules.",
+      mimeType: "text/markdown",
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "text/markdown",
+          text: USAGE_GUIDE_MARKDOWN,
+        },
+      ],
+    }),
+  );
+
+  server.registerPrompt(
+    "optimize-assets",
+    {
+      title: "Optimize Web Image Assets",
+      description:
+        "Optimize one image or an asset directory using forthweb optimize_image without overwriting originals.",
+      argsSchema: {
+        targetPath: z
+          .string()
+          .describe("Image file or directory path to optimize (e.g. ./public/images)."),
+        format: z
+          .string()
+          .optional()
+          .describe("Target format: webp (default), avif, jpeg, or png."),
+        maxWidth: z
+          .string()
+          .optional()
+          .describe("Optional maximum pixel width (e.g. 1600)."),
+      },
+    },
+    ({ targetPath, format, maxWidth }) => {
+      const targetFmt = format?.trim() || "webp";
+      const widthClause = maxWidth?.trim()
+        ? ` and maxWidth ${maxWidth.trim()}px`
+        : "";
+      return {
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: `Inspect "${targetPath}" and optimize all image files locally using the forthweb \`optimize_image\` tool targeting format "${targetFmt}"${widthClause}. Keep originals intact (do not pass overwrite: true) unless strictly requested, and summarize total before/after byte savings.`,
+            },
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerPrompt(
+    "cutout-image",
+    {
+      title: "Cut Out Image Background",
+      description:
+        "Remove an image background locally with forthweb remove_background and inspect edge quality.",
+      argsSchema: {
+        inputPath: z.string().describe("Local image file path."),
+        engine: z
+          .string()
+          .optional()
+          .describe("Preset: general (default), studio, or portrait."),
+        background: z
+          .string()
+          .optional()
+          .describe("Backdrop: transparent (default) or hex like #ffffff."),
+      },
+    },
+    ({ inputPath, engine, background }) => {
+      const selectedEngine = engine?.trim() || "general";
+      const selectedBg = background?.trim() || "transparent";
+      return {
+        messages: [
+          {
+            role: "user",
+            content: {
+              type: "text",
+              text: `Remove the background from "${inputPath}" locally using the forthweb \`remove_background\` tool with engine "${selectedEngine}" and background "${selectedBg}". Report the output file path and size, and suggest an \`edgeTrim\` (-1..-2) pass if halos remain.`,
+            },
+          },
+        ],
+      };
     },
   );
 

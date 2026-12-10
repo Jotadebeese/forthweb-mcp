@@ -16,15 +16,14 @@
 
 ## Phased Roadmap
 
-### Phase 1 — Core MCP Server, `generate_secret`, `optimize_image` (Done in this scaffold)
+### Phase 1 — Core MCP Server & `optimize_image` (Done in scaffold)
 
 - [x] Standalone ESM/TypeScript repository (`Node >= 20`), MIT license, `SECURITY.md`, `AGENTS.md`.
 - [x] `src/lib/logger.ts` — `stderr`-only logger.
 - [x] `src/lib/paths.ts` — case-safe cross-OS (Windows/macOS/Linux) root boundary guard and non-destructive output naming.
 - [x] `src/lib/model-cache.ts` — OS cache path resolver (`~/.cache/forthweb/models` / `%LOCALAPPDATA%\forthweb\models`) and pinned engine metadata (`isnet`, `ormbg`, `modnet`).
-- [x] `src/tools/generate-secret.ts` — `node:crypto` CSPRNG secrets: RFC 9562 `uuid-v7`, `uuid-v4`, `api-key` (`hex` / `base64url`), and `password`.
 - [x] `src/tools/optimize-image.ts` — `sharp` optimizer (WebP, AVIF, JPEG, PNG, auto-EXIF `.rotate()`, inside resize without enlargement, metadata stripping, atomic temp-file swap).
-- [x] `src/server.ts` + `src/index.ts` — `@modelcontextprotocol/sdk` `McpServer` (`registerTool` + `zod`), MCP tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), `doctor` command, `--root`, `--version`, `--help`.
+- [x] `src/server.ts` + `src/index.ts` — `@modelcontextprotocol/sdk` `McpServer` (`registerTool` + `registerResource` `forthweb://guide` + `registerPrompt` workflows), `doctor` command, `--root`, `--model-dir`, `--custom-model`, `--version`, `--help`.
 - [x] Multi-provider distribution files (`server.json`, `skills/forthweb/SKILL.md`, `.claude-plugin/marketplace.json`, `plugins/claude/*`, `plugins/antigravity/*`, `.github/workflows/{ci,release}.yml`).
 - [x] Verification suite (`tests/invariants.test.mjs` + `tests/mcp-e2e.test.mjs` spawning real `dist/index.js` over stdio).
 
@@ -40,7 +39,7 @@ Goal: Bring ForthWeb's browser ONNX cutout engines to coding agents with zero Py
   - Support `FORTHWEB_MODEL_DIR` / `--model-dir` for air-gapped environments.
   - Stream download to `<model>.onnx.<rand>.tmp`, verify SHA-256, then atomic rename, forwarding MCP `notifications/progress` when `_meta.progressToken` is present.
 - [x] **Implement `src/tools/remove-background.ts`:**
-  - Pre-process input via `sharp` into normalized `Float32Array` NCHW tensor (`1024x1024` for IS-Net/ORMBG, shortest-edge `512` divisible by `32` for MODNet).
+  - Pre-process input via `sharp` into normalized `Float32Array` NCHW tensor (`1024x1024` for IS-Net/ORMBG, shortest-edge `512` divisible by `32` for MODNet), with Bring-Your-Own-Model (`modelPath`, `--custom-model`, `FORTHWEB_CUSTOM_MODEL`, `inputSize`, and `normalization`: `imagenet` / `unit` / `signed` / `isnet`).
   - Run inference with cached `onnxruntime-node` CPU session.
   - Post-process alpha matte: cubic upscale, morphological `edgeTrim`, 2-pass separable `feather`, and transparent or `#RRGGBB` compositing (`<stem>-cutout.png` by default).
 - [x] **Tests:** Unit tests for tensor math, morphological trim, feathering, compositing, and local HTTP model download + SHA-256 rejection, plus MCP stdio E2E coverage.

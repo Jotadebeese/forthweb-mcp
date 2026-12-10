@@ -12,6 +12,7 @@ import {
   featherAlpha,
   morphologicalEdgeTrim,
   parseHexColor,
+  resolveEffectiveModelSpec,
   rgbBufferToNchwFloat32,
   tensorOutputToAlphaUint8,
 } from "../dist/remove-background.js";
@@ -48,6 +49,24 @@ test("rgbBufferToNchwFloat32 produces exact normalized NCHW planes per engine", 
   const modnet = rgbBufferToNchwFloat32(rgb, 2, 1, BG_ENGINES.portrait);
   assert.ok(Math.abs(modnet[0] - -1) < 1e-6); // R[0] = (0 - 0.5)/0.5
   assert.ok(Math.abs(modnet[1] - 1) < 1e-6); // R[1] = (1 - 0.5)/0.5
+});
+
+test("resolveEffectiveModelSpec supports BYOM inputSize and imagenet normalization overrides", () => {
+  const customSpec = resolveEffectiveModelSpec("portrait", {
+    inputSize: 1024,
+    normalization: "imagenet",
+  });
+  assert.equal(customSpec.preprocess.mode, "fixed");
+  assert.deepEqual(computeModelInputDimensions(400, 600, customSpec), {
+    width: 1024,
+    height: 1024,
+  });
+
+  const rgb = new Uint8Array([255, 0, 128]);
+  const tensor = rgbBufferToNchwFloat32(rgb, 1, 1, customSpec);
+  assert.ok(Math.abs(tensor[0] - (1 - 0.485) / 0.229) < 1e-5); // R
+  assert.ok(Math.abs(tensor[1] - (0 - 0.456) / 0.224) < 1e-5); // G
+  assert.ok(Math.abs(tensor[2] - (128 / 255 - 0.406) / 0.225) < 1e-5); // B
 });
 
 test("tensorOutputToAlphaUint8 handles both probabilities and raw logits", () => {
