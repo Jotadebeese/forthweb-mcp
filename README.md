@@ -23,8 +23,10 @@ Created by [Juan Diego Bedoya](https://jotadebeese.com).
 | **`optimize_image`** | `sharp` | Convert and compress images to WebP, AVIF, JPEG, or PNG, resize inside max dimensions, auto-orient EXIF, strip metadata, and report exact byte/percent savings. |
 | **`remove_background`** | `onnxruntime-node` | Remove image backgrounds locally using cached ONNX models (`general` IS-Net 1024px, `studio` ORMBG 1024px, `portrait` MODNet 512px) or Bring Your Own Model (`modelPath` + `normalization`: `"imagenet"` / `"unit"` / `"signed"` / `"isnet"`) with optional `edgeTrim`, `feather`, or hex backdrop. |
 | **`compress_video`** | local `ffmpeg` | Compress, resize, and trim MP4 (H.264 `+faststart` + AAC) or WebM (VP9 + Opus) videos with `quality`, `target-size` (fit under MB), `bitrate`, `maxDimension`, `fps`, `startSec`/`endSec`, and `stripAudio`. |
+| **`open_forthweb_studio`** | MCP App (`ui://`) | Open the interactive ForthWeb Studio UI (before/after split slider + zero-token parameter tuner) inline or in Antigravity's side pane / sidebar. |
 
-### MCP Resource & Prompts (Built-in Discoverability)
+### Interactive MCP App & Discoverability
+- **MCP App UI `ui://forthweb/studio.html`:** Supported hosts (including Antigravity) render an interactive before/after split slider and live tuner directly on tool results (`optimize_image`, `remove_background`, `compress_video`) without using LLM tokens; CLI agents fall back to clean text + structured JSON.
 - **Resource `forthweb://guide`:** Markdown reference explaining tools, safe defaults, BYOM presets, and video modes so agents can self-orient cleanly.
 - **Prompts `optimize-assets`, `cutout-image`, & `compress-video`:** Slash-style guided workflow templates exposed to MCP clients.
 

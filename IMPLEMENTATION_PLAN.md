@@ -69,7 +69,7 @@ Goal: Bring ForthWeb's browser ONNX cutout engines to coding agents with zero Py
   - Locate `ffmpeg` / `ffprobe` via `FFMPEG_PATH` / `FFPROBE_PATH` or `PATH` (clean actionable install message if absent — no forced 80 MB download).
   - Support presets (`quality` CRF, `target-size` fit-under-MB, `bitrate` Mbps), format (`mp4` H.264 `+faststart` / `webm` VP9), `maxDimension`, `fps`, `startSec`/`endSec` trim, and `stripAudio`.
   - Stream `ffmpeg -progress pipe:1` progress updates into MCP `notifications/progress`, and write atomically via `.tmp.<ext>` + rename without overwriting existing files.
-- [ ] **Future MCP App UI:** Attach an interactive before/after image comparison & size-savings card for clients supporting MCP Apps (Antigravity, Claude Desktop) while preserving plain JSON + text fallback for CLI agents.
+- [x] **Interactive MCP App UI (`ui://forthweb/studio.html`):** Built single-file `@modelcontextprotocol/ext-apps` UI with draggable before/after split slider, zero-token live tuner (`app.callServerTool`), hidden app-only `_forthweb_preview` thumbnail endpoint, and Antigravity `aux_pane` + `global` entrypoints via `open_forthweb_studio` while keeping plain text + JSON fallback for CLI agents.
 
 ---
 

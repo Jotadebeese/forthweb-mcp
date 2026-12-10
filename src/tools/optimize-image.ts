@@ -89,13 +89,14 @@ export async function runOptimizeImage(
     allowedRoots,
   });
 
-  const inputStat = await fs.stat(inputRealPath);
-  const beforeBytes = inputStat.size;
+  // Read into memory so overwrite: true can atomically replace inputPath on Windows without file locks.
+  const sourceBuffer = await fs.readFile(inputRealPath);
+  const beforeBytes = sourceBuffer.byteLength;
 
   await fs.mkdir(path.dirname(safeOutputPath), { recursive: true });
 
   // Apply EXIF rotation before stripping metadata so portraits keep upright orientation.
-  let pipeline = sharp(inputRealPath).rotate();
+  let pipeline = sharp(sourceBuffer).rotate();
 
   if (input.maxWidth || input.maxHeight) {
     pipeline = pipeline.resize({

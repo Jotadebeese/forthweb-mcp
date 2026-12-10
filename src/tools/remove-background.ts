@@ -557,8 +557,9 @@ export async function runRemoveBackground(
     allowedRoots,
   });
 
-  const inputStat = await fs.stat(inputRealPath);
-  const beforeBytes = inputStat.size;
+  // Read into memory so overwrite: true never collides with an open libvips handle on Windows.
+  const sourceBuffer = await fs.readFile(inputRealPath);
+  const beforeBytes = sourceBuffer.byteLength;
 
   const spec = resolveEffectiveModelSpec(input.engine, {
     inputSize: input.inputSize,
@@ -598,7 +599,7 @@ export async function runRemoveBackground(
     sessionCacheKey = `${input.engine}:${resolvedModelPath}`;
   }
 
-  const { data: origRgb, info: origInfo } = await sharp(inputRealPath)
+  const { data: origRgb, info: origInfo } = await sharp(sourceBuffer)
     .rotate()
     .removeAlpha()
     .toColorspace("srgb")

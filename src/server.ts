@@ -1,3 +1,6 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { logger } from "./lib/logger.js";
@@ -10,9 +13,21 @@ import {
   runOptimizeImage,
 } from "./tools/optimize-image.js";
 import {
+  PreviewImageInputSchema,
+  runPreviewImage,
+} from "./tools/preview-image.js";
+import {
   RemoveBackgroundInputSchema,
   runRemoveBackground,
 } from "./tools/remove-background.js";
+
+const STUDIO_RESOURCE_URI = "ui://forthweb/studio.html";
+const STUDIO_MIME_TYPE = "text/html;profile=mcp-app";
+const INLINE_UI_META = {
+  ui: {
+    resourceUri: STUDIO_RESOURCE_URI,
+  },
+};
 
 const OptimizeImageOutputSchema = z.object({
   inputPath: z.string(),
@@ -57,6 +72,33 @@ const CompressVideoOutputSchema = z.object({
   durationMs: z.number(),
 });
 
+const PreviewImageOutputSchema = z.object({
+  path: z.string(),
+  dataUrl: z.string(),
+  mimeType: z.enum(["image/png", "image/webp"]),
+  width: z.number(),
+  height: z.number(),
+  bytes: z.number(),
+});
+
+const OpenStudioInputSchema = z.object({
+  inputPath: z
+    .string()
+    .optional()
+    .describe("Optional local image or video path to pre-fill in ForthWeb Studio."),
+  tab: z
+    .enum(["image", "cutout", "video"])
+    .optional()
+    .describe("Initial tool tab in ForthWeb Studio ('image', 'cutout', or 'video')."),
+});
+
+const OpenStudioOutputSchema = z.object({
+  kind: z.literal("studio"),
+  inputPath: z.string(),
+  tab: z.enum(["image", "cutout", "video"]),
+  allowedRoots: z.array(z.string()),
+});
+
 export interface CreateServerOptions {
   version: string;
   allowedRoots: string[];
@@ -94,6 +136,9 @@ Compress, resize, and trim local videos (\`<stem>-compressed.<ext>\` by default,
 - **Containers:** \`"mp4"\` (H.264 \`yuv420p\` + \`+faststart\` + AAC) or \`"webm"\` (VP9 + Opus).
 - **Trim & scale:** \`startSec\`, \`endSec\`, \`maxDimension\`, \`fps\`, \`stripAudio\`.
 
+### 4. Interactive Studio UI (\`ui://forthweb/studio.html\`)
+MCP App hosts (including Antigravity) render an interactive before/after split comparison and zero-token parameter tuner inline or in the side pane/sidebar via \`open_forthweb_studio\`.
+
 ## Safety Guarantees
 - Start the server with \`--root <dir>\` (repeatable) to confine reads/writes to approved project directories.
 - Custom \`.onnx\` models are local-only; remote URLs are rejected.
@@ -103,6 +148,37 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function loadStudioHtml(): Promise<string> {
+  const overridePath = process.env.FORTHWEB_APP_HTML?.trim();
+  const candidates = overridePath
+    ? [path.resolve(overridePath)]
+    : [
+        path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          "./ui/studio.html",
+        ),
+        path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          "../../dist/ui/studio.html",
+        ),
+      ];
+
+  for (const candidate of candidates) {
+    try {
+      const html = await fs.readFile(candidate, "utf8");
+      if (html.trim().length > 0) {
+        return html;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  throw new Error(
+    `Built ForthWeb Studio UI HTML not found (checked ${candidates.join(", ")}). Run npm run build first.`,
+  );
 }
 
 export function createForthwebServer(options: CreateServerOptions): McpServer {
@@ -125,6 +201,7 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
         idempotentHint: true,
         openWorldHint: false,
       },
+      _meta: INLINE_UI_META,
     },
     async (args) => {
       try {
@@ -164,6 +241,7 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
         idempotentHint: true,
         openWorldHint: true,
       },
+      _meta: INLINE_UI_META,
     },
     async (args, extra) => {
       try {
@@ -224,6 +302,7 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
         idempotentHint: true,
         openWorldHint: false,
       },
+      _meta: INLINE_UI_META,
     },
     async (args, extra) => {
       try {
@@ -266,6 +345,122 @@ export function createForthwebServer(options: CreateServerOptions): McpServer {
         };
       }
     },
+  );
+
+  // App-only preview generator: hidden from LLM context so zero base64 blobs bloat model prompts.
+  server.registerTool(
+    "_forthweb_preview",
+    {
+      title: "Generate Local Preview Thumbnail (App Only)",
+      description:
+        "Internal MCP App thumbnail helper returning a compact data URL for before/after comparison.",
+      inputSchema: PreviewImageInputSchema,
+      outputSchema: PreviewImageOutputSchema,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      _meta: {
+        ui: {
+          visibility: ["app"],
+        },
+      },
+    },
+    async (args) => {
+      try {
+        const result = await runPreviewImage(args, options.allowedRoots);
+        return {
+          content: [
+            {
+              type: "text",
+              text: `Preview ${result.width}x${result.height} (${formatBytes(result.bytes)})`,
+            },
+          ],
+          structuredContent: { ...result },
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        logger.error("_forthweb_preview failed", { message });
+        return {
+          isError: true,
+          content: [{ type: "text", text: `_forthweb_preview error: ${message}` }],
+        };
+      }
+    },
+  );
+
+  // Interactive workbench entrypoint (inline, Antigravity aux_pane, and global sidebar).
+  server.registerTool(
+    "open_forthweb_studio",
+    {
+      title: "ForthWeb Studio",
+      description:
+        "Open the interactive ForthWeb Studio UI to compare and tune local images, AI cutouts, and compressed videos without using LLM tokens.",
+      inputSchema: OpenStudioInputSchema,
+      outputSchema: OpenStudioOutputSchema,
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      _meta: {
+        ui: {
+          resourceUri: STUDIO_RESOURCE_URI,
+        },
+        "com.google.antigravity/ui": {
+          entrypoints: [
+            { type: "aux_pane", title: "ForthWeb Studio" },
+            { type: "global", title: "ForthWeb Studio" },
+          ],
+        },
+      },
+    },
+    async (args) => {
+      const tab = args?.tab ?? "image";
+      const inputPath = args?.inputPath ?? "";
+      return {
+        content: [
+          {
+            type: "text",
+            text: `Opened ForthWeb Studio (${tab})${inputPath ? ` for ${inputPath}` : ""}.`,
+          },
+        ],
+        structuredContent: {
+          kind: "studio" as const,
+          inputPath,
+          tab,
+          allowedRoots: options.allowedRoots,
+        },
+      };
+    },
+  );
+
+  server.registerResource(
+    "forthweb-studio",
+    STUDIO_RESOURCE_URI,
+    {
+      title: "ForthWeb Studio UI",
+      description:
+        "Interactive before/after compare and zero-token parameter tuner for ForthWeb media tools.",
+      mimeType: STUDIO_MIME_TYPE,
+      _meta: {
+        ui: {
+          prefersBorder: true,
+        },
+      },
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: STUDIO_MIME_TYPE,
+          text: await loadStudioHtml(),
+        },
+      ],
+    }),
   );
 
   server.registerResource(

@@ -91,12 +91,14 @@ MCP Tools:
   optimize_image         Compress/resize to WebP, AVIF, JPEG, or PNG via sharp
   remove_background      Cut out backgrounds locally via ONNX (IS-Net, ORMBG, MODNet, or custom .onnx)
   compress_video         Compress, resize, and trim MP4/WebM locally via ffmpeg
+  open_forthweb_studio   Open interactive ForthWeb Studio MCP App (inline / side pane / sidebar)
 
-MCP Resource & Prompts:
-  forthweb://guide       Usage guide & BYOM normalization presets
-  optimize-assets        Guided asset optimization prompt
-  cutout-image           Guided background removal prompt
-  compress-video         Guided video compression prompt
+MCP Resources & Prompts:
+  ui://forthweb/studio.html  Self-contained before/after compare & live tuner MCP App
+  forthweb://guide           Usage guide & BYOM normalization presets
+  optimize-assets            Guided asset optimization prompt
+  cutout-image               Guided background removal prompt
+  compress-video             Guided video compression prompt
 `;
   process.stdout.write(text);
 }

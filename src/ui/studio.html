@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForthWeb Studio</title>
+  <style>
+    :root {
+      --fw-paper: var(--color-background-primary, #eeeeee);
+      --fw-card: var(--color-background-secondary, #ffffff);
+      --fw-ink: var(--color-text-primary, #181411);
+      --fw-muted: var(--color-text-secondary, #635c55);
+      --fw-border: var(--color-border-primary, #cecece);
+      --fw-accent: #ff9900;
+      --fw-font: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      --fw-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--fw-paper);
+      color: var(--fw-ink);
+      font-family: var(--fw-font);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      background: var(--fw-card);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 14px;
+      border-bottom: 1px dashed var(--fw-border);
+      background: var(--fw-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .led {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--fw-accent);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--fw-border);
+      background: var(--fw-paper);
+      color: var(--fw-muted);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--fw-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--fw-muted);
+    }
+
+    .stat-strong {
+      color: var(--fw-ink);
+      font-weight: 600;
+    }
+
+    .stat-saved {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 153, 0, 0.14);
+      color: var(--fw-ink);
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 14px 0;
+      border-bottom: 1px solid var(--fw-border);
+      background: var(--fw-paper);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--fw-muted);
+      padding: 6px 10px;
+      border-radius: 7px 7px 0 0;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--fw-card);
+      color: var(--fw-ink);
+      border-color: var(--fw-border);
+      margin-bottom: -1px;
+      padding-bottom: 7px;
+    }
+
+    .stage {
+      position: relative;
+      padding: 12px 14px;
+      background: var(--fw-paper);
+    }
+
+    .compare-box {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 8px;
+      border: 1px solid var(--fw-border);
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+      background-color: #ffffff;
+      --split: 50%;
+    }
+
+    .compare-box.bg-checker {
+      background-color: #f6f5f2;
+      background-image:
+        linear-gradient(45deg, #e5e2dc 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e2dc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e2dc 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e2dc 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .compare-layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .compare-layer img {
+      max-width: 100%;
+      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+    }
+
+    .compare-before {
+      clip-path: inset(0 calc(100% - var(--split)) 0 0);
+      background: #eceae6;
+    }
+
+    .split-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--split);
+      width: 2px;
+      background: var(--fw-ink);
+      transform: translateX(-1px);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .split-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--fw-ink);
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .split-knob::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--fw-accent);
+    }
+
+    .corner-label {
+      position: absolute;
+      top: 8px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--fw-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: rgba(24, 20, 17, 0.78);
+      color: #eeeeee;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .corner-left {
+      left: 8px;
+    }
+
+    .corner-right {
+      right: 8px;
+    }
+
+    .empty-stage {
+      height: 150px;
+      border-radius: 8px;
+      border: 1px dashed var(--fw-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px;
+      text-align: center;
+      color: var(--fw-muted);
+      background: var(--fw-card);
+    }
+
+    .video-stage {
+      border-radius: 8px;
+      border: 1px solid var(--fw-border);
+      background: var(--fw-card);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 56px 1fr 74px;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--fw-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--fw-paper);
+      border: 1px solid var(--fw-border);
+      overflow: hidden;
+    }
+
+    .bar-fill-before {
+      height: 100%;
+      background: var(--fw-muted);
+      opacity: 0.45;
+      border-radius: 999px;
+    }
+
+    .bar-fill-after {
+      height: 100%;
+      background: var(--fw-accent);
+      border-radius: 999px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--fw-border);
+      background: var(--fw-paper);
+      font-family: var(--fw-mono);
+      font-size: 11px;
+    }
+
+    .controls {
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px dashed var(--fw-border);
+      background: var(--fw-card);
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--fw-muted);
+    }
+
+    .field-grow {
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      font: inherit;
+      font-size: 12px;
+      color: var(--fw-ink);
+      background: var(--fw-paper);
+      border: 1px solid var(--fw-border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      min-width: 0;
+    }
+
+    .field-grow input[type="text"] {
+      width: 100%;
+      font-family: var(--fw-mono);
+      font-size: 11px;
+    }
+
+    input[type="number"] {
+      width: 72px;
+      font-family: var(--fw-mono);
+    }
+
+    input[type="range"] {
+      accent-color: var(--fw-ink);
+      width: 104px;
+      cursor: pointer;
+    }
+
+    .swatch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1px solid var(--fw-border);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .swatch[aria-pressed="true"] {
+      outline: 2px solid var(--fw-accent);
+      outline-offset: 1px;
+    }
+
+    .swatch-checker {
+      background-image:
+        linear-gradient(45deg, #ccc 25%, transparent 25%),
+        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ccc 75%),
+        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    }
+
+    .btn-primary {
+      appearance: none;
+      margin-left: auto;
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--fw-ink);
+      background: var(--fw-ink);
+      color: var(--fw-card);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--fw-mono);
+      font-size: 11px;
+      color: var(--fw-muted);
+      min-height: 16px;
+    }
+
+    .status-path {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .status-error {
+      color: #b42318;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="brand">
+        <span class="led" aria-hidden="true"></span>
+        <span class="brand-name">forthweb</span>
+        <span id="mode-badge" class="badge">Studio</span>
+      </div>
+      <div id="stats-bar" class="stats hidden">
+        <span id="stat-dims"></span>
+        <span id="stat-bytes" class="stat-strong"></span>
+        <span id="stat-saved" class="stat-saved hidden"></span>
+      </div>
+    </header>
+
+    <div id="studio-tabs" class="tabs hidden" role="tablist" aria-label="ForthWeb tools">
+      <button type="button" class="tab-btn" role="tab" data-tab="image" aria-selected="true">Optimize Image</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="cutout" aria-selected="false">Remove Background</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="video" aria-selected="false">Compress Video</button>
+    </div>
+
+    <section class="stage">
+      <div id="empty-stage" class="empty-stage">
+        <strong id="empty-title">ForthWeb Local Media Studio</strong>
+        <span id="empty-subtitle">Enter a local file path below and click Run to process offline with zero uploads.</span>
+      </div>
+
+      <div id="compare-stage" class="compare-box bg-checker hidden">
+        <div id="after-layer" class="compare-layer">
+          <img id="after-img" alt="Processed result preview" />
+        </div>
+        <div id="before-layer" class="compare-layer compare-before">
+          <img id="before-img" alt="Original input preview" />
+        </div>
+        <div class="split-handle" aria-hidden="true">
+          <div class="split-knob"></div>
+        </div>
+        <span id="label-before" class="corner-label corner-left">BEFORE</span>
+        <span id="label-after" class="corner-label corner-right">AFTER</span>
+      </div>
+
+      <div id="video-stage" class="video-stage hidden">
+        <div class="bar-row">
+          <span>BEFORE</span>
+          <div class="bar-track"><div id="vid-bar-before" class="bar-fill-before" style="width:100%"></div></div>
+          <span id="vid-bytes-before"></span>
+        </div>
+        <div class="bar-row">
+          <span>AFTER</span>
+          <div class="bar-track"><div id="vid-bar-after" class="bar-fill-after" style="width:45%"></div></div>
+          <span id="vid-bytes-after"></span>
+        </div>
+        <div id="vid-chips" class="chips"></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div id="path-row" class="control-row hidden">
+        <label class="field field-grow">
+          <span>File</span>
+          <input id="studio-input-path" type="text" placeholder="C:\path\to\asset.png or ./public/hero.png" />
+        </label>
+      </div>
+
+      <div id="image-controls" class="control-row hidden">
+        <label class="field">
+          <span>Format</span>
+          <select id="img-format">
+            <option value="webp">WebP</option>
+            <option value="avif">AVIF</option>
+            <option value="jpeg">JPEG</option>
+            <option value="png">PNG</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Quality</span>
+          <input id="img-quality" type="range" min="1" max="100" value="82" />
+          <span id="img-quality-val" class="stat-strong">82</span>
+        </label>
+        <label class="field">
+          <span>Max W</span>
+          <input id="img-max-width" type="number" min="16" max="16384" placeholder="auto" />
+        </label>
+        <button id="img-run-btn" type="button" class="btn-primary">Re-optimize</button>
+      </div>
+
+      <div id="cutout-controls" class="control-row hidden">
+        <label class="field">
+          <span>Engine</span>
+          <select id="cutout-engine">
+            <option value="general">IS-Net</option>
+            <option value="studio">ORMBG</option>
+            <option value="portrait">MODNet</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Trim</span>
+          <input id="cutout-trim" type="number" min="-6" max="6" value="0" />
+        </label>
+        <label class="field">
+          <span>Feather</span>
+          <input id="cutout-feather" type="number" min="0" max="10" value="0" />
+        </label>
+        <div class="field" aria-label="Backdrop">
+          <span>Backdrop</span>
+          <div class="swatch-group">
+            <button type="button" class="swatch swatch-checker" data-bg="transparent" aria-pressed="true" title="Transparent"></button>
+            <button type="button" class="swatch" data-bg="#ffffff" style="background:#ffffff" aria-pressed="false" title="White"></button>
+            <button type="button" class="swatch" data-bg="#eeeeee" style="background:#eeeeee" aria-pressed="false" title="Paper"></button>
+            <button type="button" class="swatch" data-bg="#181411" style="background:#181411" aria-pressed="false" title="Ink Dark"></button>
+          </div>
+        </div>
+        <button id="cutout-run-btn" type="button" class="btn-primary">Re-run Cutout</button>
+      </div>
+
+      <div id="video-controls" class="control-row hidden">
+        <label class="field">
+          <span>Format</span>
+          <select id="vid-format">
+            <option value="mp4">MP4</option>
+            <option value="webm">WebM</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Mode</span>
+          <select id="vid-mode">
+            <option value="quality">Quality</option>
+            <option value="target-size">Target MB</option>
+          </select>
+        </label>
+        <label id="vid-quality-wrap" class="field">
+          <span>Quality</span>
+          <input id="vid-quality" type="number" min="1" max="100" value="75" />
+        </label>
+        <label id="vid-target-wrap" class="field hidden">
+          <span>Max MB</span>
+          <input id="vid-target-mb" type="number" min="0.2" max="2000" step="0.5" value="5" />
+        </label>
+        <label class="field">
+          <span>Max Dim</span>
+          <input id="vid-max-dim" type="number" min="160" max="3840" placeholder="auto" />
+        </label>
+        <label class="field">
+          <input id="vid-strip-audio" type="checkbox" />
+          <span>Mute</span>
+        </label>
+        <button id="vid-run-btn" type="button" class="btn-primary">Re-encode</button>
+      </div>
+
+      <div class="status-line">
+        <span id="status-msg" class="status-path">Ready.</span>
+        <span id="status-time"></span>
+      </div>
+    </section>
+  </div>
+
+  <!-- __FORTHWEB_APP_SCRIPT__ -->
+</body>
+</html>

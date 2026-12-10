@@ -54,24 +54,71 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
   try {
     await client.connect(transport);
 
-    // 1. Tools: only focused media tools (no generate_secret)
+    // 1. Tools: media tools + MCP App tools (no generate_secret)
     const listResult = await client.listTools();
-    const toolNames = listResult.tools.map((t) => t.name);
-    assert.equal(toolNames.includes("optimize_image"), true);
-    assert.equal(toolNames.includes("remove_background"), true);
-    assert.equal(toolNames.includes("compress_video"), true);
-    assert.equal(toolNames.includes("generate_secret"), false);
+    const toolMap = new Map(listResult.tools.map((t) => [t.name, t]));
+    assert.equal(toolMap.has("optimize_image"), true);
+    assert.equal(toolMap.has("remove_background"), true);
+    assert.equal(toolMap.has("compress_video"), true);
+    assert.equal(toolMap.has("open_forthweb_studio"), true);
+    assert.equal(toolMap.has("_forthweb_preview"), true);
+    assert.equal(toolMap.has("generate_secret"), false);
 
-    // 2. Resource: forthweb://guide
-    const resourcesRes = await client.listResources();
     assert.equal(
-      resourcesRes.resources.some((r) => r.uri === "forthweb://guide"),
+      toolMap.get("optimize_image")?._meta?.ui?.resourceUri,
+      "ui://forthweb/studio.html",
+    );
+    assert.equal(
+      toolMap.get("remove_background")?._meta?.ui?.resourceUri,
+      "ui://forthweb/studio.html",
+    );
+    assert.equal(
+      toolMap.get("compress_video")?._meta?.ui?.resourceUri,
+      "ui://forthweb/studio.html",
+    );
+    assert.deepEqual(toolMap.get("_forthweb_preview")?._meta?.ui?.visibility, [
+      "app",
+    ]);
+    const studioMeta = toolMap.get("open_forthweb_studio")?._meta?.[
+      "com.google.antigravity/ui"
+    ];
+    assert.equal(Array.isArray(studioMeta?.entrypoints), true);
+    assert.equal(
+      studioMeta.entrypoints.some((e) => e.type === "aux_pane") &&
+        studioMeta.entrypoints.some((e) => e.type === "global"),
       true,
     );
+
+    // 2. Resources: forthweb://guide + ui://forthweb/studio.html
+    const resourcesRes = await client.listResources();
+    const guideEntry = resourcesRes.resources.find(
+      (r) => r.uri === "forthweb://guide",
+    );
+    const studioEntry = resourcesRes.resources.find(
+      (r) => r.uri === "ui://forthweb/studio.html",
+    );
+    assert.ok(guideEntry);
+    assert.ok(studioEntry);
+    assert.equal(studioEntry.mimeType, "text/html;profile=mcp-app");
+
     const guideRes = await client.readResource({ uri: "forthweb://guide" });
     assert.match(guideRes.contents[0].text, /ForthWeb MCP Usage Guide/);
     assert.match(guideRes.contents[0].text, /Bring Your Own Model/);
     assert.match(guideRes.contents[0].text, /compress_video/);
+
+    const studioRes = await client.readResource({
+      uri: "ui://forthweb/studio.html",
+    });
+    assert.equal(studioRes.contents[0].mimeType, "text/html;profile=mcp-app");
+    assert.match(studioRes.contents[0].text, /<!DOCTYPE html>/i);
+
+    // 2b. open_forthweb_studio accepts empty {} launch args
+    const studioLaunch = await client.callTool({
+      name: "open_forthweb_studio",
+      arguments: {},
+    });
+    assert.notEqual(studioLaunch.isError, true);
+    assert.equal(studioLaunch.structuredContent.kind, "studio");
 
     // 3. Prompts: optimize-assets, cutout-image, compress-video
     const promptsRes = await client.listPrompts();
@@ -108,6 +155,14 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
     const outStat = await fs.stat(expectedWebp);
     assert.equal(outStat.size, optRes.structuredContent.afterBytes);
 
+    // 4b. _forthweb_preview generates compact data URL inside --root and rejects outside paths
+    const previewRes = await client.callTool({
+      name: "_forthweb_preview",
+      arguments: { path: expectedWebp, maxWidth: 320 },
+    });
+    assert.notEqual(previewRes.isError, true);
+    assert.match(previewRes.structuredContent.dataUrl, /^data:image\//);
+
     // 5. Re-running without overwrite=true must refuse overwriting existing hero.webp
     const clashRes = await client.callTool({
       name: "optimize_image",
@@ -142,6 +197,12 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
       arguments: { inputPath: path.join(outsideDir, "clip.mp4") },
     });
     assert.equal(escapedVidRes.isError, true);
+
+    const escapedPreviewRes = await client.callTool({
+      name: "_forthweb_preview",
+      arguments: { path: outsidePng },
+    });
+    assert.equal(escapedPreviewRes.isError, true);
 
     // 8. BYOM modelPath guardrails: reject remote URLs & non-.onnx extensions
     const remoteModelRes = await client.callTool({
