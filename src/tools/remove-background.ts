@@ -499,6 +499,36 @@ function resolveMaskOutputDims(
   return { width: fallbackWidth, height: fallbackHeight };
 }
 
+export async function upscaleAlphaMask(
+  alpha: Uint8Array,
+  srcWidth: number,
+  srcHeight: number,
+  dstWidth: number,
+  dstHeight: number,
+): Promise<Uint8Array> {
+  if (srcWidth === dstWidth && srcHeight === dstHeight) {
+    return alpha;
+  }
+
+  // sharp expands 1-channel raw images to 3-channel sRGB during resize unless locked to b-w.
+  const { data, info } = await sharp(alpha, {
+    raw: { width: srcWidth, height: srcHeight, channels: 1 },
+  })
+    .toColorspace("b-w")
+    .resize(dstWidth, dstHeight, { fit: "fill", kernel: "cubic" })
+    .toColorspace("b-w")
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  if (info.channels !== 1 || data.length !== dstWidth * dstHeight) {
+    throw new Error(
+      `Expected 1-channel ${dstWidth}x${dstHeight} upscaled alpha mask, got ${info.channels}ch (${data.length} bytes).`,
+    );
+  }
+
+  return new Uint8Array(data);
+}
+
 export async function runRemoveBackground(
   rawInput: Partial<RemoveBackgroundInput> & { inputPath: string },
   allowedRoots: string[],
@@ -623,14 +653,13 @@ export async function runRemoveBackground(
     rawOutputData.subarray(0, maskPixels),
   );
 
-  const upscaledAlphaBuf = await sharp(smallAlpha, {
-    raw: { width: maskDims.width, height: maskDims.height, channels: 1 },
-  })
-    .resize(origWidth, origHeight, { fit: "fill", kernel: "cubic" })
-    .raw()
-    .toBuffer();
-
-  let finalAlpha: Uint8Array = new Uint8Array(upscaledAlphaBuf);
+  let finalAlpha = await upscaleAlphaMask(
+    smallAlpha,
+    maskDims.width,
+    maskDims.height,
+    origWidth,
+    origHeight,
+  );
   if (input.edgeTrim !== 0) {
     finalAlpha = morphologicalEdgeTrim(
       finalAlpha,

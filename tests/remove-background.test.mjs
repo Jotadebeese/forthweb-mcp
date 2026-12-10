@@ -15,6 +15,7 @@ import {
   resolveEffectiveModelSpec,
   rgbBufferToNchwFloat32,
   tensorOutputToAlphaUint8,
+  upscaleAlphaMask,
 } from "../dist/remove-background.js";
 
 test("computeModelInputDimensions respects fixed and 32-divisible shortest-edge specs", () => {
@@ -116,6 +117,19 @@ test("applyAlphaMaskToRgba composites transparent and hex backdrops cleanly", ()
   const onWhite = applyAlphaMaskToRgba(rgb, alpha, 2, 1, "#ffffff");
   assert.deepEqual([...onWhite.subarray(0, 4)], [200, 100, 0, 255]);
   assert.deepEqual([...onWhite.subarray(4, 8)], [255, 255, 255, 255]);
+});
+
+test("upscaleAlphaMask keeps 1-channel grayscale dimensions during sharp resize", async () => {
+  const small = new Uint8Array(64 * 64).fill(0);
+  // Paint bottom half solid opaque so row-stride distortion would show immediately.
+  for (let y = 32; y < 64; y++) {
+    small.fill(255, y * 64, (y + 1) * 64);
+  }
+
+  const upscaled = await upscaleAlphaMask(small, 64, 64, 160, 100);
+  assert.equal(upscaled.length, 160 * 100);
+  assert.equal(upscaled[10 * 160 + 80], 0);
+  assert.equal(upscaled[85 * 160 + 80], 255);
 });
 
 test("ensureModelFile streams download with progress, caches by SHA-256, and rejects corrupt checksums", async () => {
