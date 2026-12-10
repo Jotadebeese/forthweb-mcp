@@ -1,0 +1,27 @@
+{
+  "name": "forthweb-marketplace",
+  "owner": {
+    "name": "Juan Diego Bedoya",
+    "url": "https://jotadebeese.com"
+  },
+  "metadata": {
+    "description": "Official ForthWeb local-first developer utilities marketplace for Claude Code.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "forthweb",
+      "source": "./plugins/claude",
+      "description": "Local-first image optimization and cryptographic secret generation via ForthWeb MCP (zero file uploads).",
+      "version": "0.1.0",
+      "author": {
+        "name": "Juan Diego Bedoya",
+        "url": "https://jotadebeese.com"
+      },
+      "homepage": "https://forthweb.dev",
+      "repository": "https://github.com/Jotadebeese/forthweb-mcp",
+      "license": "MIT",
+      "keywords": ["forthweb", "mcp", "image-optimization", "webp", "avif", "uuid-v7"]
+    }
+  ]
+}

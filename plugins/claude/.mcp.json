@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "forthweb": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "forthweb-mcp"]
+    }
+  }
+}

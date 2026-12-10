@@ -1,0 +1,56 @@
+{
+  "name": "forthweb-mcp",
+  "version": "0.1.0",
+  "mcpName": "io.github.jotadebeese/forthweb-mcp",
+  "description": "Local-first MCP server and agent toolkit for ForthWeb: image optimization, AI background removal, video compression, and cryptographic secrets with zero uploads.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Juan Diego Bedoya <https://jotadebeese.com>",
+  "homepage": "https://forthweb.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jotadebeese/forthweb-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "forthweb",
+    "image-optimization",
+    "sharp",
+    "webp",
+    "avif",
+    "background-removal",
+    "onnx",
+    "uuid-v7",
+    "local-first"
+  ],
+  "bin": {
+    "forthweb-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run typecheck && npm run build && npm run test",
+    "prepublishOnly": "npm run verify"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "sharp": "^0.35.6",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.8.0"
+  }
+}
