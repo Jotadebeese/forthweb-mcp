@@ -144,9 +144,10 @@ test("mcp stdio E2E: tools, guide resource, prompts, image optimization, and BYO
     assert.notEqual(optRes.isError, true);
 
     const expectedWebp = path.join(tmpDir, "hero.webp");
+    const canonicalExpectedWebp = await fs.realpath(expectedWebp);
     assert.equal(
       optRes.structuredContent.outputPath.toLowerCase(),
-      expectedWebp.toLowerCase(),
+      canonicalExpectedWebp.toLowerCase(),
     );
     assert.equal(
       optRes.structuredContent.afterBytes < optRes.structuredContent.beforeBytes,

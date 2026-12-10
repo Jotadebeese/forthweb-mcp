@@ -138,7 +138,8 @@ test("live ffmpeg integration: compresses and trims synthetic MP4 clip and enfor
     );
 
     const expectedOut = path.join(tmpDir, "sample-compressed.mp4");
-    assert.equal(result.outputPath.toLowerCase(), expectedOut.toLowerCase());
+    const canonicalExpectedOut = await fs.realpath(expectedOut);
+    assert.equal(result.outputPath.toLowerCase(), canonicalExpectedOut.toLowerCase());
     assert.equal(result.width <= 240 && result.width % 2 === 0, true);
     assert.equal(result.height <= 240 && result.height % 2 === 0, true);
     assert.equal(result.durationSec >= 0.9 && result.durationSec <= 1.6, true);
