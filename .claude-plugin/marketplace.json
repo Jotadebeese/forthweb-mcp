@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Official ForthWeb local-first media optimization marketplace for Claude Code.",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "plugins": [
     {
       "name": "forthweb",
       "source": "./plugins/claude",
       "description": "Local-first image optimization, ONNX AI background removal, and local ffmpeg video compression via ForthWeb MCP (zero file uploads).",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "author": {
         "name": "Juan Diego Bedoya",
         "url": "https://jotadebeese.com"

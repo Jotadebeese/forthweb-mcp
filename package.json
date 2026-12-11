@@ -1,7 +1,7 @@
 {
   "name": "forthweb-mcp",
-  "version": "0.1.1",
-  "mcpName": "io.github.jotadebeese/forthweb-mcp",
+  "version": "0.1.2",
+  "mcpName": "io.github.Jotadebeese/forthweb-mcp",
   "description": "Local-first MCP server and agent toolkit for ForthWeb: image optimization, AI background removal (with custom ONNX BYOM), and video compression with zero uploads.",
   "type": "module",
   "license": "MIT",
@@ -9,7 +9,7 @@
   "homepage": "https://forthweb.jotadebeese.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Jotadebeese/forthweb-mcp.git"
+    "url": "git+https://github.com/Jotadebeese/forthweb-mcp.git"
   },
   "keywords": [
     "mcp",
@@ -27,7 +27,7 @@
     "local-first"
   ],
   "bin": {
-    "forthweb-mcp": "./dist/index.js"
+    "forthweb-mcp": "dist/index.js"
   },
   "files": [
     "dist",

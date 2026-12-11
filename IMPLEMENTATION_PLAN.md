@@ -54,7 +54,7 @@ Goal: Bring ForthWeb's browser ONNX cutout engines to coding agents with zero Py
    - Publish `0.1.0` once manually (`npm publish --access public`) OR configure Trusted Publisher on npmjs.com for `Jotadebeese/forthweb-mcp` -> workflow `release.yml`.
    - From then on, `git tag v0.1.0 && git push --tags` runs `npm publish --provenance --access public` automatically with a verified provenance badge.
 4. **Publish to Official MCP Registry (`registry.modelcontextprotocol.io`):**
-   - `package.json` already contains `"mcpName": "io.github.jotadebeese/forthweb-mcp"` matching `server.json`.
+   - `package.json` already contains `"mcpName": "io.github.Jotadebeese/forthweb-mcp"` matching `server.json`.
    - Install `mcp-publisher`, authenticate with GitHub (`mcp-publisher login github`), validate `server.json`, and run `mcp-publisher publish`.
 5. **Cross-agent skill & plugin installs:**
    - Claude Code marketplace via `/plugin marketplace add Jotadebeese/forthweb-mcp`.

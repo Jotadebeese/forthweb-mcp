@@ -2,7 +2,7 @@
   "name": "forthweb",
   "displayName": "ForthWeb",
   "description": "Local-first ForthWeb MCP toolkit for image optimization, ONNX AI background removal (built-in + custom .onnx BYOM), and local ffmpeg video compression with zero file uploads.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "Juan Diego Bedoya",
     "url": "https://jotadebeese.com"
