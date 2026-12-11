@@ -1,6 +1,6 @@
 # forthweb-mcp
 
-Local-first [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server and agent skill bundle for **[ForthWeb](https://forthweb.dev)** — run image optimization, AI background removal (including your own custom local `.onnx` models), and local `ffmpeg` video compression directly inside your coding agent with **zero file uploads**.
+Local-first [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server and agent skill bundle for **[ForthWeb](https://forthweb.jotadebeese.com)** — run image optimization, AI background removal (including your own custom local `.onnx` models), and local `ffmpeg` video compression directly inside your coding agent with **zero file uploads**.
 
 Created by [Juan Diego Bedoya](https://jotadebeese.com).
 

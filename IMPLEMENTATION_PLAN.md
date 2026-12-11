@@ -1,6 +1,6 @@
 # ForthWeb MCP — Implementation Plan & Release Runbook
 
-`forthweb-mcp` brings [ForthWeb](https://forthweb.dev) utilities into AI coding agents (Antigravity, Claude Code, Codex CLI, Cursor, VS Code, Windsurf) as a local-first **Model Context Protocol (MCP)** server distributed via `npx -y forthweb-mcp`.
+`forthweb-mcp` brings [ForthWeb](https://forthweb.jotadebeese.com) utilities into AI coding agents (Antigravity, Claude Code, Codex CLI, Cursor, VS Code, Windsurf) as a local-first **Model Context Protocol (MCP)** server distributed via `npx -y forthweb-mcp`.
 
 ---
 
@@ -59,7 +59,7 @@ Goal: Bring ForthWeb's browser ONNX cutout engines to coding agents with zero Py
 5. **Cross-agent skill & plugin installs:**
    - Claude Code marketplace via `/plugin marketplace add Jotadebeese/forthweb-mcp`.
    - OpenAI Codex / Gemini CLI / Cursor skills via `npx skills add Jotadebeese/forthweb-mcp`.
-   - Add a **"For Agents (MCP)"** block on `https://forthweb.dev` linking to GitHub + copy-paste install commands.
+   - Add a **"For Agents (MCP)"** block on `https://forthweb.jotadebeese.com` linking to GitHub + copy-paste install commands.
 
 ---
 
