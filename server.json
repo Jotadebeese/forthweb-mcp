@@ -3,7 +3,7 @@
   "name": "io.github.jotadebeese/forthweb-mcp",
   "title": "ForthWeb Local Media MCP",
   "description": "Local-first MCP server for image optimization (sharp), AI background removal (ONNX via onnxruntime-node with BYOM support), and video compression/trimming (local ffmpeg), with zero server uploads.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": {
     "url": "https://github.com/Jotadebeese/forthweb-mcp",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "npm",
       "identifier": "forthweb-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       }

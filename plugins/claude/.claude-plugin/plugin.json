@@ -1,6 +1,6 @@
 {
   "name": "forthweb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first ForthWeb MCP server and agent skill for image optimization, ONNX AI background removal (with custom .onnx BYOM), and ffmpeg video compression with zero uploads.",
   "author": {
     "name": "Juan Diego Bedoya",

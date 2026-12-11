@@ -61,7 +61,7 @@ type AnyStructured =
   | VideoStructured
   | StudioLaunchStructured;
 
-const app = new App({ name: "forthweb-studio", version: "0.1.0" }, {});
+const app = new App({ name: "forthweb-studio", version: "0.1.1" }, {});
 
 let activeTab: StudioTab = "image";
 let isStudioLaunch = false;

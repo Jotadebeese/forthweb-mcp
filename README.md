@@ -16,7 +16,7 @@ Created by [Juan Diego Bedoya](https://jotadebeese.com).
 
 ---
 
-## Available Tools (`v0.1.0`)
+## Available Tools (`v0.1`)
 
 | Tool | Engine | What it does |
 | :--- | :--- | :--- |

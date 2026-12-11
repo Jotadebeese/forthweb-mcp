@@ -1,6 +1,6 @@
 {
   "name": "forthweb-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.jotadebeese/forthweb-mcp",
   "description": "Local-first MCP server and agent toolkit for ForthWeb: image optimization, AI background removal (with custom ONNX BYOM), and video compression with zero uploads.",
   "type": "module",
