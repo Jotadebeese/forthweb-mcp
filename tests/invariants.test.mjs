@@ -73,6 +73,12 @@ test("mcp-registry: package.json mcpName and version match server.json", () => {
   assert.equal(pkg.version, serverJson.version);
   assert.equal(serverJson.packages[0]?.identifier, pkg.name);
   assert.equal(serverJson.packages[0]?.version, pkg.version);
+  assert.ok(
+    typeof serverJson.description === "string" &&
+      serverJson.description.length > 0 &&
+      serverJson.description.length <= 100,
+    `server.json description must be <= 100 chars (got ${serverJson.description?.length})`,
+  );
 });
 
 test("manifests: all JSON manifests parse cleanly and Antigravity plugin uses allowed keys only", () => {
