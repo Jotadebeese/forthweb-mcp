@@ -123,4 +123,13 @@ test("manifests: all JSON manifests parse cleanly and Antigravity plugin uses al
       `Unsupported top-level field in plugins/antigravity/plugin.json: ${key}`,
     );
   }
+
+  if (typeof agyPlugin.logo === "string") {
+    const logoPath = path.join(ROOT_DIR, "plugins/antigravity", agyPlugin.logo);
+    assert.equal(
+      fs.existsSync(logoPath),
+      true,
+      `plugins/antigravity/plugin.json logo not found on disk: ${agyPlugin.logo}`,
+    );
+  }
 });
