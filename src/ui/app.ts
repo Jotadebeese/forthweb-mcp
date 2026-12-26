@@ -343,6 +343,9 @@ function renderStudioLauncher(data: StudioLaunchStructured): void {
   currentOutputPath = "";
 
   els.modeBadge.textContent = "Studio";
+  els.emptyTitle.textContent = "ForthWeb Local Media Studio";
+  els.emptySubtitle.textContent =
+    "Enter a local file path below and click Run to process offline with zero uploads.";
   els.statsBar.classList.add("hidden");
   els.compareStage.classList.add("hidden");
   els.videoStage.classList.add("hidden");
